@@ -1,12 +1,27 @@
-# FocusFlow AI — Backend Placeholder
+# FocusFlow AI — Backend Service
 
-This directory is intentionally reserved for the future backend service (API server, authentication, AI orchestration, and persistence layer).
+Node.js, Express, and Mongoose backend foundation connected to MongoDB Atlas (`focusflow` database).
 
-## Planned Scope
+## Environment Variables
 
-- **REST / GraphQL API** serving tasks, schedule blocks, focus sessions, and telemetry aggregates.
-- **Authentication & RBAC** (JWT / OAuth2 with Google & Microsoft calendar scopes).
-- **AI Prioritization & Coaching Service** replacing the deterministic frontend mock engine (`frontend/src/utils/recommendationEngine.js`).
-- **Database & Migrations** following the schema blueprint in `../docs/database-design.md`.
+`src/config/env.js` loads `backend/.env` first and falls back to the workspace root `.env`. Required variables (see `.env.example`):
 
-> **Note:** No backend dependencies, environment secrets, or runtime servers are configured in this directory during Phase 1 (Frontend Foundation).
+- `MONGODB_URI`
+- `JWT_SECRET`
+- `PORT` (defaults to `5000`)
+- `NODE_ENV` (defaults to `development`)
+- `CLIENT_URL` (defaults to `http://localhost:5173`)
+
+## Commands
+
+```bash
+cd backend
+npm install
+npm run verify:db   # Connects to MongoDB, creates/queries/cleans a test Task document
+npm run dev         # Starts the Express server after MongoDB connection succeeds
+npm start           # Production start
+```
+
+## Endpoints
+
+- `GET /api/health` — Returns service and MongoDB connection status (`focusflow` database).
