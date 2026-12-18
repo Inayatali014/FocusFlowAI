@@ -35,8 +35,11 @@ if (missingVars.length > 0) {
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
+  isProduction: (process.env.NODE_ENV || 'development') === 'production',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   mongoDbName: 'focusflow',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  authCookieName: 'focusflow_token',
   envSource,
   hasMongoUri: Boolean(process.env.MONGODB_URI),
   hasJwtSecret: Boolean(process.env.JWT_SECRET),

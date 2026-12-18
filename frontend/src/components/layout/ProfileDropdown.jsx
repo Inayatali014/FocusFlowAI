@@ -1,12 +1,14 @@
 import { ChevronDown, Gauge, LogOut, Target, User } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/authStore'
 import { useFocusFlow } from '../../context/focusFlowStore'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
 
 export function ProfileDropdown() {
-  const { user, updateDailyFocusGoal, showToast } = useFocusFlow()
+  const { user, updateDailyFocusGoal } = useFocusFlow()
+  const { logout } = useAuth()
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
   const navigate = useNavigate()
@@ -81,23 +83,24 @@ export function ProfileDropdown() {
               type="button"
               onClick={() => {
                 setOpen(false)
-                navigate('/insights')
+                navigate('/profile')
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#9BA4BE] transition hover:bg-[#191E32] hover:text-[#F5F6FC]"
             >
               <User className="h-3.5 w-3.5" />
-              Productivity Profile
+              View Profile
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 setOpen(false)
-                showToast('Demo workspace active (no auth session)', 'info')
+                await logout()
+                navigate('/login', { replace: true, state: { loggedOut: true } })
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#F16B78] transition hover:bg-[#F16B78]/10"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign out
+              Log out
             </button>
           </div>
         </div>

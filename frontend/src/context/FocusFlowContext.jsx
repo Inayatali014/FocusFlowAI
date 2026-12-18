@@ -10,10 +10,26 @@ import {
 import { deriveDeadlineStatus, formatDueLabelFromInput } from '../utils/dateUtils'
 import { getNextTaskRecommendation } from '../utils/recommendationEngine'
 import { computeDashboardMetrics } from '../utils/taskMetrics'
+import { useAuth } from './authStore'
 import { FocusFlowContext } from './focusFlowStore'
 
 export function FocusFlowProvider({ children }) {
-  const [user, setUser] = useState(USER_PROFILE)
+  const { user: authUser, updateProfile: updateAuthProfile } = useAuth()
+  const [localUser, setLocalUser] = useState(USER_PROFILE)
+  const user = useMemo(
+    () =>
+      authUser
+        ? {
+            name: authUser.fullName,
+            role: authUser.roleTitle || 'Product Lead',
+            email: authUser.email,
+            initials: authUser.initials,
+            dailyFocusGoalHours: authUser.dailyFocusGoalHours ?? 5,
+            peakWindow: authUser.peakWindow || '9:00 AM – 11:30 AM',
+          }
+        : localUser,
+    [authUser, localUser]
+  )
   const [tasks, setTasks] = useState(INITIAL_TASKS)
   const [schedule, setSchedule] = useState(INITIAL_SCHEDULE)
   const [weeklyData, setWeeklyData] = useState(INITIAL_WEEKLY_ACTIVITY)
@@ -373,11 +389,20 @@ export function FocusFlowProvider({ children }) {
   }, [])
 
   const updateDailyFocusGoal = useCallback(
-    (hours) => {
-      setUser((prev) => ({ ...prev, dailyFocusGoalHours: hours }))
+    async (hours) => {
+      if (authUser) {
+        try {
+          await updateAuthProfile({ dailyFocusGoalHours: hours })
+          showToast(`Daily focus goal updated to ${hours}h`, 'info')
+        } catch (err) {
+          showToast(err?.message || 'Unable to update focus goal', 'info')
+        }
+        return
+      }
+      setLocalUser((prev) => ({ ...prev, dailyFocusGoalHours: hours }))
       showToast(`Daily focus goal updated to ${hours}h`, 'info')
     },
-    [showToast]
+    [authUser, updateAuthProfile, showToast]
   )
 
   const value = {

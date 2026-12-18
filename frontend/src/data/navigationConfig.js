@@ -91,9 +91,19 @@ export const NAVIGATION_MODULES = [
   },
 ]
 
+const EXTRA_PAGE_TITLES = {
+  '/profile': {
+    id: 'profile',
+    title: 'User Profile',
+    pageTitle: 'User Profile',
+    path: '/profile',
+  },
+}
+
 export function getModuleByPathname(pathname) {
   return (
     NAVIGATION_MODULES.find((item) => item.path === pathname) ||
+    EXTRA_PAGE_TITLES[pathname] ||
     NAVIGATION_MODULES[0]
   )
 }
