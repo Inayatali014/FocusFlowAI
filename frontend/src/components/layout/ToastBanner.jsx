@@ -12,12 +12,12 @@ export function ToastBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="ff-card fixed right-5 bottom-5 z-50 flex items-center gap-2.5 rounded-xl border border-[#303750] px-4 py-3 text-xs font-medium text-[#F5F6FC] shadow-2xl"
+      className="ff-popover fixed right-5 bottom-5 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium text-[var(--ff-text-primary)]"
     >
       {isSuccess ? (
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#27C990]" />
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ff-success)]" />
       ) : (
-        <Info className="h-4 w-4 shrink-0 text-[#37B9E9]" />
+        <Info className="h-4 w-4 shrink-0 text-[var(--ff-accent-secondary-text)]" />
       )}
       <span>{toast.message}</span>
     </div>

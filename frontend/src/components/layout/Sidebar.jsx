@@ -36,7 +36,7 @@ export function Sidebar({
   const navContent = (isMobile = false) => {
     const isCollapsed = isMobile ? false : collapsed
     return (
-      <div className="flex h-full flex-col justify-between bg-[#14182B] px-3 py-5">
+      <div className="flex h-full flex-col justify-between bg-[var(--ff-bg-sidebar)] px-3 py-5 transition-colors">
         <div>
           <div
             className={`mb-7 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between px-1.5'}`}
@@ -44,7 +44,7 @@ export function Sidebar({
             <NavLink
               to="/"
               onClick={isMobile ? onCloseMobile : undefined}
-              className="focus:outline-none"
+              className="rounded-lg focus:outline-none"
               aria-label="FocusFlow AI Home"
             >
               <BrandLogo collapsed={isCollapsed} />
@@ -55,7 +55,7 @@ export function Sidebar({
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation menu"
-                className="rounded-lg p-1.5 text-[#9BA4BE] transition hover:bg-[#1D233A] hover:text-[#F5F6FC]"
+                className="ff-btn-ghost p-1.5"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -66,7 +66,7 @@ export function Sidebar({
                   onClick={onToggleCollapse}
                   aria-label="Collapse sidebar"
                   title="Collapse sidebar"
-                  className="hidden rounded-lg p-1.5 text-[#9BA4BE] transition hover:bg-[#1D233A] hover:text-[#F5F6FC] lg:inline-flex"
+                  className="ff-btn-ghost hidden p-1.5 lg:inline-flex"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -81,14 +81,14 @@ export function Sidebar({
                 onClick={onToggleCollapse}
                 aria-label="Expand sidebar"
                 title="Expand sidebar"
-                className="rounded-lg border border-[#303750] bg-[#191E32] p-1.5 text-[#9BA4BE] transition hover:border-[#795BFF]/50 hover:text-[#F5F6FC]"
+                className="rounded-lg border border-[var(--ff-border)] bg-[var(--ff-bg-secondary)] p-1.5 text-[var(--ff-text-secondary)] transition hover:border-[var(--ff-accent-primary-border)] hover:text-[var(--ff-text-primary)]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           )}
 
-          <nav aria-label="Main modules" className="space-y-1.5">
+          <nav aria-label="Main modules" className="space-y-1">
             {NAVIGATION_MODULES.map((item) => {
               const Icon = ICON_MAP[item.iconName] || LayoutGrid
               return (
@@ -103,8 +103,8 @@ export function Sidebar({
                       isCollapsed ? 'justify-center px-2' : ''
                     } ${
                       isActive
-                        ? 'border border-[#795BFF]/30 bg-gradient-to-r from-[#795BFF]/20 via-[#795BFF]/12 to-transparent text-[#F5F6FC] shadow-sm shadow-[#795BFF]/10'
-                        : 'border border-transparent text-[#9BA4BE] hover:bg-[#1D233A]/70 hover:text-[#F5F6FC]'
+                        ? 'border border-[var(--ff-accent-primary-border)] bg-[var(--ff-accent-primary-soft)] text-[var(--ff-text-primary)]'
+                        : 'border border-transparent text-[var(--ff-text-secondary)] hover:bg-[var(--ff-bg-secondary)] hover:text-[var(--ff-text-primary)]'
                     }`
                   }
                 >
@@ -113,8 +113,8 @@ export function Sidebar({
                       <Icon
                         className={`h-[18px] w-[18px] shrink-0 transition-colors ${
                           isActive
-                            ? 'text-[#9A85FF]'
-                            : 'text-[#848EA9] group-hover:text-[#F5F6FC]'
+                            ? 'text-[var(--ff-accent-primary-text)]'
+                            : 'text-[var(--ff-text-muted)] group-hover:text-[var(--ff-text-primary)]'
                         }`}
                       />
                       {!isCollapsed && (
@@ -128,29 +128,29 @@ export function Sidebar({
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-[#303750]/60 pt-4">
+        <div className="space-y-2 border-t border-[var(--ff-border-soft)] pt-4">
           <button
             type="button"
             onClick={toggleFocusMode}
             title="Toggle Focus Mode indicator"
-            className={`flex w-full items-center rounded-xl border border-[#303750]/70 bg-[#191E32]/75 px-3 py-2.5 text-left transition hover:border-[#795BFF]/40 ${
+            className={`flex w-full items-center rounded-xl border border-[var(--ff-border-soft)] bg-[var(--ff-bg-secondary)] px-3 py-2.5 text-left transition hover:border-[var(--ff-accent-primary-border)] ${
               isCollapsed ? 'justify-center px-2' : 'justify-between'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex min-w-0 items-center gap-2.5">
               <span
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   focusModeActive
-                    ? 'bg-[#27C990] shadow-[0_0_8px_#27C990]'
-                    : 'bg-[#9BA4BE]/40'
+                    ? 'bg-[var(--ff-success)] shadow-[0_0_8px_var(--ff-success)]'
+                    : 'bg-[var(--ff-text-muted)]/45'
                 }`}
               />
               {!isCollapsed && (
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#F5F6FC]">
+                  <div className="truncate text-xs font-semibold text-[var(--ff-text-primary)]">
                     {activeFocusSession ? 'Focus Active' : 'Focus Mode'}
                   </div>
-                  <div className="truncate text-[11px] text-[#9BA4BE]">
+                  <div className="truncate text-[11px] text-[var(--ff-text-secondary)]">
                     {activeFocusSession
                       ? formatTimerSeconds(activeFocusSession.remainingSeconds)
                       : focusModeActive
@@ -164,8 +164,8 @@ export function Sidebar({
               <span
                 className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
                   focusModeActive
-                    ? 'bg-[#27C990]/15 text-[#27C990]'
-                    : 'bg-[#303750]/60 text-[#9BA4BE]'
+                    ? 'bg-[var(--ff-success-soft)] text-[var(--ff-success)]'
+                    : 'bg-[var(--ff-bg-muted)] text-[var(--ff-text-secondary)]'
                 }`}
               >
                 {focusModeActive ? 'ON' : 'OFF'}
@@ -181,7 +181,7 @@ export function Sidebar({
     <>
       {/* Desktop persistent sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-[#303750]/70 bg-[#14182B] transition-all duration-200 lg:block ${
+        className={`hidden shrink-0 border-r border-[var(--ff-border)] bg-[var(--ff-bg-sidebar)] transition-all duration-200 lg:block ${
           collapsed ? 'w-[76px]' : 'w-[244px]'
         }`}
       >
@@ -192,10 +192,10 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#090B15]/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-[var(--ff-bg-overlay)] backdrop-blur-sm"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-10 h-full w-[260px] border-r border-[#303750] bg-[#14182B] shadow-2xl">
+          <aside className="relative z-10 h-full w-[260px] border-r border-[var(--ff-border)] bg-[var(--ff-bg-sidebar)] shadow-2xl">
             {navContent(true)}
           </aside>
         </div>

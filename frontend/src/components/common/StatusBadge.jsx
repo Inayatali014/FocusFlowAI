@@ -1,11 +1,18 @@
 const STATUS_STYLES = {
-  'High Risk': 'border-[#F16B78]/30 bg-[#F16B78]/15 text-[#F16B78]',
-  'Due Soon': 'border-[#F5A442]/30 bg-[#F5A442]/15 text-[#F5A442]',
-  'On Track': 'border-[#27C990]/30 bg-[#27C990]/15 text-[#27C990]',
-  Active: 'border-[#795BFF]/40 bg-[#795BFF]/20 text-[#B8A8FF]',
-  'AI Block': 'border-[#37B9E9]/35 bg-[#37B9E9]/15 text-[#37B9E9]',
-  Completed: 'border-[#27C990]/30 bg-[#27C990]/15 text-[#27C990]',
-  Upcoming: 'border-[#303750] bg-[#191E32] text-[#9BA4BE]',
+  'High Risk':
+    'border-[var(--ff-danger-border)] bg-[var(--ff-danger-soft)] text-[var(--ff-danger)]',
+  'Due Soon':
+    'border-[var(--ff-warning-border)] bg-[var(--ff-warning-soft)] text-[var(--ff-warning)]',
+  'On Track':
+    'border-[var(--ff-success-border)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]',
+  Active:
+    'border-[var(--ff-accent-primary-border)] bg-[var(--ff-accent-primary-soft)] text-[var(--ff-accent-primary-text)]',
+  'AI Block':
+    'border-[var(--ff-accent-secondary-border)] bg-[var(--ff-accent-secondary-soft)] text-[var(--ff-accent-secondary-text)]',
+  Completed:
+    'border-[var(--ff-success-border)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]',
+  Upcoming:
+    'border-[var(--ff-border)] bg-[var(--ff-bg-secondary)] text-[var(--ff-text-secondary)]',
 }
 
 export function StatusBadge({ status }) {

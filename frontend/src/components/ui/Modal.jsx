@@ -21,27 +21,29 @@ export function Modal({ isOpen, onClose, title, subtitle, children }) {
       aria-labelledby="modal-title"
     >
       <div
-        className="fixed inset-0 bg-[#090B15]/75 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-[var(--ff-bg-overlay)] backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
-      <div className="ff-card relative z-10 w-full max-w-lg rounded-2xl border border-[#303750] p-6 shadow-2xl">
+      <div className="ff-card relative z-10 w-full max-w-lg rounded-2xl p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2
               id="modal-title"
-              className="text-lg font-semibold text-[#F5F6FC]"
+              className="text-lg font-semibold text-[var(--ff-text-primary)]"
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 text-xs text-[#9BA4BE]">{subtitle}</p>
+              <p className="mt-1 text-xs text-[var(--ff-text-secondary)]">
+                {subtitle}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg border border-transparent p-1.5 text-[#9BA4BE] transition hover:border-[#303750] hover:bg-[#191E32] hover:text-[#F5F6FC]"
+            className="ff-btn-ghost p-1.5"
           >
             <X className="h-4 w-4" />
           </button>

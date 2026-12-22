@@ -1,7 +1,8 @@
 const PRIORITY_STYLES = {
-  High: 'border-[#F16B78]/30 bg-[#F16B78]/12 text-[#F16B78]',
-  Medium: 'border-[#F5A442]/30 bg-[#F5A442]/12 text-[#F5A442]',
-  Low: 'border-[#37B9E9]/30 bg-[#37B9E9]/12 text-[#37B9E9]',
+  High: 'border-[var(--ff-danger-border)] bg-[var(--ff-danger-soft)] text-[var(--ff-danger)]',
+  Medium:
+    'border-[var(--ff-warning-border)] bg-[var(--ff-warning-soft)] text-[var(--ff-warning)]',
+  Low: 'border-[var(--ff-accent-secondary-border)] bg-[var(--ff-accent-secondary-soft)] text-[var(--ff-accent-secondary-text)]',
 }
 
 export function PriorityBadge({ priority = 'Medium' }) {

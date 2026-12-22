@@ -32,12 +32,12 @@ export function UpcomingDeadlines() {
   return (
     <Card className="flex h-full flex-col p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <h3 className="text-base font-semibold text-[#F5F6FC]">
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-base font-semibold text-[var(--ff-text-primary)]">
             Upcoming Deadlines
           </h3>
           <div
-            className="inline-flex rounded-lg border border-[#303750] bg-[#101322] p-0.5 text-[11px]"
+            className="inline-flex rounded-lg border border-[var(--ff-border)] bg-[var(--ff-bg-input)] p-0.5 text-[11px]"
             role="group"
             aria-label="Filter deadlines"
           >
@@ -50,10 +50,10 @@ export function UpcomingDeadlines() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`rounded-md px-2 py-0.5 font-medium transition ${
+                className={`rounded-md px-2 py-0.5 font-semibold transition ${
                   filter === tab.id
-                    ? 'bg-[#1D233A] text-[#F5F6FC]'
-                    : 'text-[#9BA4BE] hover:text-[#F5F6FC]'
+                    ? 'bg-[var(--ff-bg-card)] text-[var(--ff-text-primary)] shadow-sm'
+                    : 'text-[var(--ff-text-secondary)] hover:text-[var(--ff-text-primary)]'
                 }`}
               >
                 {tab.label}
@@ -64,7 +64,7 @@ export function UpcomingDeadlines() {
 
         <Link
           to="/tasks"
-          className="text-xs font-medium text-[#37B9E9] transition hover:text-[#66CCF2]"
+          className="text-xs font-semibold text-[var(--ff-accent-secondary-text)] transition hover:underline"
         >
           View all tasks
         </Link>
@@ -95,7 +95,7 @@ export function UpcomingDeadlines() {
           {displayedTasks.map((task) => (
             <div
               key={task.id}
-              className="flex items-start justify-between gap-3 rounded-xl border border-[#303750]/80 bg-[#191E32]/70 p-3.5 transition hover:border-[#795BFF]/40"
+              className="flex items-start justify-between gap-3 rounded-xl border border-[var(--ff-border-soft)] bg-[var(--ff-bg-secondary)]/70 p-3.5 transition hover:border-[var(--ff-accent-primary-border)]"
             >
               <div className="flex min-w-0 items-start gap-3">
                 <button
@@ -106,8 +106,8 @@ export function UpcomingDeadlines() {
                   }`}
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                     task.completed
-                      ? 'border-[#27C990] bg-[#27C990]/20 text-[#27C990]'
-                      : 'border-[#303750] bg-[#101322] text-transparent hover:border-[#795BFF]'
+                      ? 'border-[var(--ff-success)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]'
+                      : 'border-[var(--ff-border)] bg-[var(--ff-bg-card)] text-transparent hover:border-[var(--ff-accent-primary)]'
                   }`}
                 >
                   <Check className="h-3 w-3" />
@@ -117,13 +117,13 @@ export function UpcomingDeadlines() {
                   <p
                     className={`truncate text-sm font-semibold ${
                       task.completed
-                        ? 'text-[#9BA4BE] line-through'
-                        : 'text-[#F5F6FC]'
+                        ? 'text-[var(--ff-text-secondary)] line-through'
+                        : 'text-[var(--ff-text-primary)]'
                     }`}
                   >
                     {task.title}
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#9BA4BE]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--ff-text-secondary)]">
                     <span>Due {task.dueLabel}</span>
                     <span aria-hidden="true">·</span>
                     <span>Est. {formatDuration(task.estimatedMinutes)}</span>

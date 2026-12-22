@@ -11,6 +11,7 @@ import {
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/common/BrandLogo'
+import { ThemeToggle } from '../../components/common/ThemeToggle'
 import { Card } from '../../components/ui/Card'
 import { useAuth } from '../../context/authStore'
 
@@ -64,10 +65,14 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#101322] px-4 py-10 text-[#F5F6FC]">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--ff-bg-main)] px-4 py-10 text-[var(--ff-text-primary)]">
+      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
+
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[620px] -translate-x-1/2 rounded-full bg-[#795BFF]/14 blur-3xl"
+        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[620px] -translate-x-1/2 rounded-full bg-[#795BFF]/12 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -77,17 +82,17 @@ export function RegisterPage() {
       <div className="relative z-10 w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandLogo />
-          <p className="mt-3 text-xs font-medium tracking-wide text-[#9BA4BE]">
+          <p className="mt-3 text-xs font-medium tracking-wide text-[var(--ff-text-secondary)]">
             Work smarter. Focus deeper. Achieve more.
           </p>
         </div>
 
         <Card className="ff-welcome-gradient p-6 sm:p-8">
           <div className="mb-6">
-            <h1 className="text-xl font-bold tracking-tight text-[#F5F6FC]">
+            <h1 className="text-xl font-bold tracking-tight text-[var(--ff-text-primary)]">
               Create your account
             </h1>
-            <p className="mt-1 text-xs text-[#9BA4BE]">
+            <p className="mt-1 text-xs text-[var(--ff-text-secondary)]">
               Start organizing your focus capacity with FocusFlow AI.
             </p>
           </div>
@@ -95,7 +100,7 @@ export function RegisterPage() {
           {error && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#F16B78]/40 bg-[#F16B78]/12 px-3.5 py-2.5 text-xs text-[#F16B78]"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--ff-danger-border)] bg-[var(--ff-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--ff-danger)]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -106,12 +111,12 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="register-name"
-                className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+                className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
               >
                 Full name
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+                <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
                 <input
                   id="register-name"
                   type="text"
@@ -119,7 +124,7 @@ export function RegisterPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Elena Rostova"
-                  className="w-full rounded-xl border border-[#303750] bg-[#101322]/90 py-2.5 pr-3.5 pl-10 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 transition focus:border-[#795BFF] focus:outline-none"
+                  className="ff-input py-2.5 pr-3.5 pl-10 text-sm"
                 />
               </div>
             </div>
@@ -127,12 +132,12 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="register-email"
-                className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+                className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
               >
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
                 <input
                   id="register-email"
                   type="email"
@@ -140,7 +145,7 @@ export function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="elena@focusflow.ai"
-                  className="w-full rounded-xl border border-[#303750] bg-[#101322]/90 py-2.5 pr-3.5 pl-10 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 transition focus:border-[#795BFF] focus:outline-none"
+                  className="ff-input py-2.5 pr-3.5 pl-10 text-sm"
                 />
               </div>
             </div>
@@ -148,12 +153,12 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="register-password"
-                className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+                className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
               >
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
                 <input
                   id="register-password"
                   type={showPassword ? 'text' : 'password'}
@@ -161,13 +166,13 @@ export function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 8 characters"
-                  className="w-full rounded-xl border border-[#303750] bg-[#101322]/90 py-2.5 pr-10 pl-10 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 transition focus:border-[#795BFF] focus:outline-none"
+                  className="ff-input py-2.5 pr-10 pl-10 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[#9BA4BE] transition hover:text-[#F5F6FC]"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--ff-text-secondary)] transition hover:text-[var(--ff-text-primary)]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -181,12 +186,12 @@ export function RegisterPage() {
             <div>
               <label
                 htmlFor="register-confirm-password"
-                className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+                className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
               >
                 Confirm password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
                 <input
                   id="register-confirm-password"
                   type={showPassword ? 'text' : 'password'}
@@ -194,7 +199,7 @@ export function RegisterPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full rounded-xl border border-[#303750] bg-[#101322]/90 py-2.5 pr-3.5 pl-10 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 transition focus:border-[#795BFF] focus:outline-none"
+                  className="ff-input py-2.5 pr-3.5 pl-10 text-sm"
                 />
               </div>
             </div>
@@ -202,7 +207,7 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#795BFF] to-[#6847F5] px-4 py-2.5 text-sm font-semibold text-[#F5F6FC] shadow-lg shadow-[#795BFF]/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ff-btn-primary mt-2 w-full px-4 py-2.5 text-sm"
             >
               {submitting ? (
                 <>
@@ -218,11 +223,11 @@ export function RegisterPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-[#9BA4BE]">
+          <p className="mt-6 text-center text-xs text-[var(--ff-text-secondary)]">
             Already have an account?{' '}
             <Link
               to="/login"
-              className="font-semibold text-[#37B9E9] transition hover:text-[#6AD0F5]"
+              className="font-semibold text-[var(--ff-accent-secondary-text)] transition hover:underline"
             >
               Sign in
             </Link>

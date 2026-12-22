@@ -5,9 +5,9 @@ import { useClickOutside } from '../../hooks/useClickOutside'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
 
 const TYPE_STYLES = {
-  warning: 'bg-[#F5A442]/15 text-[#F5A442]',
-  ai: 'bg-[#795BFF]/20 text-[#A794FF]',
-  success: 'bg-[#27C990]/15 text-[#27C990]',
+  warning: 'bg-[var(--ff-warning-soft)] text-[var(--ff-warning)]',
+  ai: 'bg-[var(--ff-accent-primary-soft)] text-[var(--ff-accent-primary-text)]',
+  success: 'bg-[var(--ff-success-soft)] text-[var(--ff-success)]',
 }
 
 export function NotificationsDropdown() {
@@ -28,22 +28,22 @@ export function NotificationsDropdown() {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#303750] bg-[#191E32] text-[#9BA4BE] transition hover:border-[#795BFF]/50 hover:text-[#F5F6FC]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ff-border)] bg-[var(--ff-bg-secondary)] text-[var(--ff-text-secondary)] transition hover:border-[var(--ff-accent-primary-border)] hover:text-[var(--ff-text-primary)]"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#37B9E9] ring-2 ring-[#191E32]" />
+          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--ff-accent-secondary)] ring-2 ring-[var(--ff-bg-secondary)]" />
         )}
       </button>
 
       {open && (
-        <div className="ff-card absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#303750] p-3 shadow-2xl">
+        <div className="ff-popover absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3">
           <div className="mb-2.5 flex items-center justify-between px-1">
             <div>
-              <h3 className="text-xs font-semibold text-[#F5F6FC]">
+              <h3 className="text-xs font-semibold text-[var(--ff-text-primary)]">
                 Notifications
               </h3>
-              <p className="text-[11px] text-[#9BA4BE]">
+              <p className="text-[11px] text-[var(--ff-text-secondary)]">
                 {unreadCount > 0
                   ? `${unreadCount} unread updates`
                   : 'All caught up'}
@@ -53,7 +53,7 @@ export function NotificationsDropdown() {
               <button
                 type="button"
                 onClick={markAllNotificationsRead}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[#37B9E9] transition hover:bg-[#37B9E9]/10"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--ff-accent-secondary-text)] transition hover:bg-[var(--ff-accent-secondary-soft)]"
               >
                 <Check className="h-3 w-3" />
                 Mark all read
@@ -77,8 +77,8 @@ export function NotificationsDropdown() {
                   onClick={() => markNotificationRead(item.id)}
                   className={`flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition ${
                     item.unread
-                      ? 'border-[#795BFF]/30 bg-[#1D233A]'
-                      : 'border-transparent bg-[#191E32]/60 opacity-80 hover:opacity-100'
+                      ? 'border-[var(--ff-accent-primary-border)] bg-[var(--ff-bg-card)]'
+                      : 'border-transparent bg-[var(--ff-bg-secondary)]/70 opacity-80 hover:opacity-100'
                   }`}
                 >
                   <div
@@ -88,14 +88,14 @@ export function NotificationsDropdown() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-semibold text-[#F5F6FC]">
+                      <p className="truncate text-xs font-semibold text-[var(--ff-text-primary)]">
                         {item.title}
                       </p>
-                      <span className="shrink-0 text-[10px] text-[#9BA4BE]">
+                      <span className="shrink-0 text-[10px] text-[var(--ff-text-secondary)]">
                         {item.time}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#9BA4BE]">
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--ff-text-secondary)]">
                       {item.message}
                     </p>
                   </div>

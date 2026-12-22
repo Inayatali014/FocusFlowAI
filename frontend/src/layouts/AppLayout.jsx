@@ -10,7 +10,7 @@ export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen w-full bg-[#101322] text-[#F5F6FC]">
+    <div className="flex min-h-screen w-full bg-[var(--ff-bg-main)] text-[var(--ff-text-primary)]">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
@@ -22,7 +22,7 @@ export function AppLayout() {
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-[1380px]">
+          <div className="mx-auto max-w-[1360px]">
             <Outlet />
           </div>
         </main>

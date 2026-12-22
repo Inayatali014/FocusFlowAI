@@ -54,9 +54,9 @@ export function QuickAddTaskModal() {
         <div>
           <label
             htmlFor="quick-task-title"
-            className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+            className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
           >
-            Task title <span className="text-[#F16B78]">*</span>
+            Task title <span className="text-[var(--ff-danger)]">*</span>
           </label>
           <input
             id="quick-task-title"
@@ -68,10 +68,10 @@ export function QuickAddTaskModal() {
               if (error) setError('')
             }}
             placeholder="e.g., Draft Q1 Architecture RFC"
-            className="w-full rounded-xl border border-[#303750] bg-[#101322] px-3.5 py-2.5 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 focus:border-[#795BFF] focus:outline-none"
+            className="ff-input px-3.5 py-2.5 text-sm"
           />
           {error && (
-            <p className="mt-1 text-xs text-[#F16B78]" role="alert">
+            <p className="mt-1 text-xs text-[var(--ff-danger)]" role="alert">
               {error}
             </p>
           )}
@@ -79,7 +79,7 @@ export function QuickAddTaskModal() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-[#9BA4BE]">
+            <span className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]">
               Priority
             </span>
             <div className="grid grid-cols-3 gap-1.5">
@@ -94,8 +94,8 @@ export function QuickAddTaskModal() {
                     }
                     className={`rounded-xl border py-2 text-xs font-semibold transition ${
                       selected
-                        ? 'border-[#795BFF] bg-[#795BFF]/20 text-[#F5F6FC]'
-                        : 'border-[#303750] bg-[#191E32] text-[#9BA4BE] hover:text-[#F5F6FC]'
+                        ? 'border-[var(--ff-accent-primary)] bg-[var(--ff-accent-primary-soft)] text-[var(--ff-accent-primary-text)]'
+                        : 'border-[var(--ff-border)] bg-[var(--ff-bg-secondary)] text-[var(--ff-text-secondary)] hover:text-[var(--ff-text-primary)]'
                     }`}
                   >
                     {level}
@@ -108,12 +108,12 @@ export function QuickAddTaskModal() {
           <div>
             <label
               htmlFor="quick-task-due"
-              className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+              className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
             >
               Due date
             </label>
             <div className="relative">
-              <Calendar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+              <Calendar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
               <input
                 id="quick-task-due"
                 type="date"
@@ -121,7 +121,7 @@ export function QuickAddTaskModal() {
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, dueDate: e.target.value }))
                 }
-                className="w-full rounded-xl border border-[#303750] bg-[#101322] py-2 pr-3 pl-9 text-sm text-[#F5F6FC] focus:border-[#795BFF] focus:outline-none"
+                className="ff-input py-2 pr-3 pl-9 text-sm"
               />
             </div>
           </div>
@@ -131,12 +131,12 @@ export function QuickAddTaskModal() {
           <div>
             <label
               htmlFor="quick-task-duration"
-              className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+              className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
             >
               Estimated duration
             </label>
             <div className="relative">
-              <Clock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+              <Clock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
               <select
                 id="quick-task-duration"
                 value={form.estimatedMinutes}
@@ -146,7 +146,7 @@ export function QuickAddTaskModal() {
                     estimatedMinutes: e.target.value,
                   }))
                 }
-                className="w-full rounded-xl border border-[#303750] bg-[#101322] py-2 pr-3 pl-9 text-sm text-[#F5F6FC] focus:border-[#795BFF] focus:outline-none"
+                className="ff-input py-2 pr-3 pl-9 text-sm"
               >
                 <option value="25">25 minutes</option>
                 <option value="45">45 minutes</option>
@@ -160,7 +160,7 @@ export function QuickAddTaskModal() {
           <div>
             <label
               htmlFor="quick-task-category"
-              className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+              className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
             >
               Category
             </label>
@@ -170,7 +170,7 @@ export function QuickAddTaskModal() {
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, category: e.target.value }))
               }
-              className="w-full rounded-xl border border-[#303750] bg-[#101322] px-3 py-2 text-sm text-[#F5F6FC] focus:border-[#795BFF] focus:outline-none"
+              className="ff-input px-3 py-2 text-sm"
             >
               <option value="Strategy">Strategy</option>
               <option value="Engineering">Engineering</option>
@@ -181,14 +181,14 @@ export function QuickAddTaskModal() {
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#303750]/80 bg-[#191E32]/70 px-3.5 py-2.5 text-xs text-[#F5F6FC]">
+        <label className="ff-subsurface flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-[var(--ff-text-primary)]">
           <input
             type="checkbox"
             checked={form.addToSchedule}
             onChange={(e) =>
               setForm((prev) => ({ ...prev, addToSchedule: e.target.checked }))
             }
-            className="h-4 w-4 rounded border-[#303750] bg-[#101322] accent-[#795BFF]"
+            className="h-4 w-4 rounded border-[var(--ff-border)] bg-[var(--ff-bg-input)] accent-[#795BFF]"
           />
           <span>Auto-schedule into Today&apos;s Schedule as an AI Block</span>
         </label>
@@ -197,14 +197,11 @@ export function QuickAddTaskModal() {
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-xl border border-[#303750] bg-[#191E32] px-4 py-2 text-xs font-semibold text-[#9BA4BE] transition hover:text-[#F5F6FC]"
+            className="ff-btn-secondary px-4 py-2 text-xs"
           >
             Cancel
           </button>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#795BFF] to-[#6847F5] px-4 py-2 text-xs font-semibold text-[#F5F6FC] shadow-lg shadow-[#795BFF]/25 transition hover:brightness-110"
-          >
+          <button type="submit" className="ff-btn-primary px-4 py-2 text-xs">
             <Plus className="h-3.5 w-3.5" />
             Create Task
           </button>

@@ -10,13 +10,14 @@ import {
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/common/BrandLogo'
+import { ThemeToggle } from '../../components/common/ThemeToggle'
 import { Card } from '../../components/ui/Card'
 import { useAuth } from '../../context/authStore'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, justLoggedOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -26,9 +27,10 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const logoutNotice = location.state?.loggedOut
-    ? 'You have been signed out safely.'
-    : ''
+  const logoutNotice =
+    location.state?.loggedOut || justLoggedOut
+      ? 'You have been signed out safely.'
+      : ''
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -57,10 +59,14 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#101322] px-4 py-10 text-[#F5F6FC]">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--ff-bg-main)] px-4 py-10 text-[var(--ff-text-primary)]">
+      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
+
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[620px] -translate-x-1/2 rounded-full bg-[#795BFF]/14 blur-3xl"
+        className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[620px] -translate-x-1/2 rounded-full bg-[#795BFF]/12 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -70,17 +76,17 @@ export function LoginPage() {
       <div className="relative z-10 w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandLogo />
-          <p className="mt-3 text-xs font-medium tracking-wide text-[#9BA4BE]">
+          <p className="mt-3 text-xs font-medium tracking-wide text-[var(--ff-text-secondary)]">
             Work smarter. Focus deeper. Achieve more.
           </p>
         </div>
 
         <Card className="ff-welcome-gradient p-6 sm:p-8">
           <div className="mb-6">
-            <h1 className="text-xl font-bold tracking-tight text-[#F5F6FC]">
+            <h1 className="text-xl font-bold tracking-tight text-[var(--ff-text-primary)]">
               Welcome back
             </h1>
-            <p className="mt-1 text-xs text-[#9BA4BE]">
+            <p className="mt-1 text-xs text-[var(--ff-text-secondary)]">
               Sign in to access your FocusFlow AI workspace.
             </p>
           </div>
@@ -88,7 +94,7 @@ export function LoginPage() {
           {logoutNotice && !error && (
             <div
               role="status"
-              className="mb-4 rounded-xl border border-[#27C990]/35 bg-[#27C990]/12 px-3.5 py-2.5 text-xs font-medium text-[#27C990]"
+              className="mb-4 rounded-xl border border-[var(--ff-success-border)] bg-[var(--ff-success-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--ff-success)]"
             >
               {logoutNotice}
             </div>
@@ -97,7 +103,7 @@ export function LoginPage() {
           {error && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#F16B78]/40 bg-[#F16B78]/12 px-3.5 py-2.5 text-xs text-[#F16B78]"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--ff-danger-border)] bg-[var(--ff-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--ff-danger)]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -108,12 +114,12 @@ export function LoginPage() {
             <div>
               <label
                 htmlFor="login-email"
-                className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+                className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
               >
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
                 <input
                   id="login-email"
                   type="email"
@@ -121,7 +127,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="elena@focusflow.ai"
-                  className="w-full rounded-xl border border-[#303750] bg-[#101322]/90 py-2.5 pr-3.5 pl-10 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 transition focus:border-[#795BFF] focus:outline-none"
+                  className="ff-input py-2.5 pr-3.5 pl-10 text-sm"
                 />
               </div>
             </div>
@@ -129,12 +135,12 @@ export function LoginPage() {
             <div>
               <label
                 htmlFor="login-password"
-                className="mb-1.5 block text-xs font-medium text-[#9BA4BE]"
+                className="mb-1.5 block text-xs font-medium text-[var(--ff-text-secondary)]"
               >
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9BA4BE]" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ff-text-secondary)]" />
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
@@ -142,13 +148,13 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-xl border border-[#303750] bg-[#101322]/90 py-2.5 pr-10 pl-10 text-sm text-[#F5F6FC] placeholder-[#9BA4BE]/55 transition focus:border-[#795BFF] focus:outline-none"
+                  className="ff-input py-2.5 pr-10 pl-10 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[#9BA4BE] transition hover:text-[#F5F6FC]"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--ff-text-secondary)] transition hover:text-[var(--ff-text-primary)]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -162,7 +168,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#795BFF] to-[#6847F5] px-4 py-2.5 text-sm font-semibold text-[#F5F6FC] shadow-lg shadow-[#795BFF]/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ff-btn-primary mt-2 w-full px-4 py-2.5 text-sm"
             >
               {submitting ? (
                 <>
@@ -178,11 +184,11 @@ export function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-[#9BA4BE]">
+          <p className="mt-6 text-center text-xs text-[var(--ff-text-secondary)]">
             New to FocusFlow AI?{' '}
             <Link
               to="/register"
-              className="font-semibold text-[#37B9E9] transition hover:text-[#6AD0F5]"
+              className="font-semibold text-[var(--ff-accent-secondary-text)] transition hover:underline"
             >
               Create an account
             </Link>

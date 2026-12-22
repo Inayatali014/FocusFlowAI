@@ -24,12 +24,12 @@ export function TodaysSchedule() {
   return (
     <Card className="flex h-full flex-col p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-[#F5F6FC]">
+        <h3 className="text-base font-semibold text-[var(--ff-text-primary)]">
           Today&apos;s Schedule
         </h3>
         <Link
           to="/planner"
-          className="text-xs font-medium text-[#37B9E9] transition hover:text-[#66CCF2]"
+          className="text-xs font-semibold text-[var(--ff-accent-secondary-text)] transition hover:underline"
         >
           Open planner
         </Link>
@@ -51,10 +51,10 @@ export function TodaysSchedule() {
             const isDone = item.status === 'Completed'
 
             const cardHighlight = isActive
-              ? 'border-[#795BFF]/45 bg-gradient-to-r from-[#795BFF]/18 via-[#1D233A] to-[#191E32]'
+              ? 'border-[var(--ff-accent-primary-border)] bg-[var(--ff-accent-primary-soft)]'
               : isAiBlock
-                ? 'border-[#37B9E9]/35 bg-gradient-to-r from-[#37B9E9]/10 via-[#191E32] to-[#191E32]'
-                : 'border-[#303750]/80 bg-[#191E32]/75 hover:border-[#303750]'
+                ? 'border-[var(--ff-accent-secondary-border)] bg-[var(--ff-accent-secondary-soft)]'
+                : 'border-[var(--ff-border-soft)] bg-[var(--ff-bg-secondary)]/70 hover:border-[var(--ff-border)]'
 
             return (
               <div
@@ -71,8 +71,8 @@ export function TodaysSchedule() {
                       }`}
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                         isDone
-                          ? 'border-[#27C990] bg-[#27C990]/20 text-[#27C990]'
-                          : 'border-[#303750] bg-[#101322] text-transparent hover:border-[#795BFF]'
+                          ? 'border-[var(--ff-success)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]'
+                          : 'border-[var(--ff-border)] bg-[var(--ff-bg-card)] text-transparent hover:border-[var(--ff-accent-primary)]'
                       }`}
                     >
                       <Check className="h-3 w-3" />
@@ -80,24 +80,24 @@ export function TodaysSchedule() {
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="font-mono text-[11px] font-medium text-[#9BA4BE]">
+                        <span className="font-mono text-[11px] font-medium text-[var(--ff-text-secondary)]">
                           {item.startTime} – {item.endTime}
                         </span>
-                        <span className="text-[11px] text-[#9BA4BE]/70">
+                        <span className="text-[11px] text-[var(--ff-text-muted)]">
                           · {item.durationLabel}
                         </span>
                       </div>
                       <p
                         className={`mt-0.5 truncate text-sm font-semibold ${
                           isDone
-                            ? 'text-[#9BA4BE] line-through'
-                            : 'text-[#F5F6FC]'
+                            ? 'text-[var(--ff-text-secondary)] line-through'
+                            : 'text-[var(--ff-text-primary)]'
                         }`}
                       >
                         {item.title}
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] text-[#9BA4BE]">
+                        <span className="text-[11px] text-[var(--ff-text-secondary)]">
                           {item.subtitle}
                         </span>
                         <PriorityBadge priority={item.priority} />
@@ -115,10 +115,10 @@ export function TodaysSchedule() {
                       heightClass="h-1"
                       colorClass={
                         isDone
-                          ? 'bg-[#27C990]'
+                          ? 'bg-[var(--ff-success)]'
                           : isAiBlock
-                            ? 'bg-[#37B9E9]'
-                            : 'bg-[#795BFF]'
+                            ? 'bg-[var(--ff-accent-secondary)]'
+                            : 'bg-[var(--ff-accent-primary)]'
                       }
                       label={`${item.title} progress`}
                     />

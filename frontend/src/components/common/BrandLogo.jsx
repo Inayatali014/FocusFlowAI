@@ -23,11 +23,11 @@ export function BrandLogo({ collapsed = false }) {
         </svg>
       </div>
       {!collapsed && (
-        <div className="min-w-0">
-          <div className="truncate text-[15px] font-bold tracking-tight text-[#F5F6FC]">
+        <div className="min-w-0 text-left">
+          <div className="truncate text-[15px] font-bold tracking-tight text-[var(--ff-text-primary)]">
             FocusFlow AI
           </div>
-          <div className="truncate text-[11px] font-medium text-[#9BA4BE]">
+          <div className="truncate text-[11px] font-medium text-[var(--ff-text-secondary)]">
             Work smarter
           </div>
         </div>

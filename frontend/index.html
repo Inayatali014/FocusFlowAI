@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -9,6 +9,21 @@
       content="FocusFlow AI — Work smarter. Focus deeper. Achieve more. AI-powered productivity workspace."
     />
     <title>FocusFlow AI — Work smarter. Focus deeper.</title>
+    <script>
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('focusflow-theme')
+          var theme = stored === 'light' || stored === 'dark' ? stored : 'dark'
+          var root = document.documentElement
+          root.dataset.theme = theme
+          root.classList.remove('dark', 'light')
+          root.classList.add(theme)
+          root.style.colorScheme = theme
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,7 +31,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#101322] text-[#F5F6FC] antialiased selection:bg-[#795BFF]/30 selection:text-[#F5F6FC]">
+  <body class="antialiased selection:bg-[#795BFF]/25">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

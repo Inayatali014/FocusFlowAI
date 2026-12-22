@@ -6,6 +6,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
   const [authError, setAuthError] = useState(null)
+  const [justLoggedOut, setJustLoggedOut] = useState(false)
 
   const restoreSession = useCallback(async () => {
     setIsAuthLoading(true)
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async ({ name, email, password }) => {
     setAuthError(null)
+    setJustLoggedOut(false)
     const data = await authApi.register({ name, email, password })
     setUser(data.user)
     return data.user
@@ -50,6 +52,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async ({ email, password }) => {
     setAuthError(null)
+    setJustLoggedOut(false)
     const data = await authApi.login({ email, password })
     setUser(data.user)
     return data.user
@@ -59,6 +62,7 @@ export function AuthProvider({ children }) {
     try {
       await authApi.logout()
     } finally {
+      setJustLoggedOut(true)
       setUser(null)
       setAuthError(null)
     }
@@ -75,6 +79,8 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     isAuthLoading,
     authError,
+    justLoggedOut,
+    clearJustLoggedOut: useCallback(() => setJustLoggedOut(false), []),
     setAuthError,
     register,
     login,
