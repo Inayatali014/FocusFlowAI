@@ -1,6 +1,6 @@
 import {
+  AlertCircle,
   CheckCircle2,
-  Clock3,
   ListTodo,
   Timer,
   TrendingUp,
@@ -15,10 +15,10 @@ export function StatsGrid() {
 
   const statCards = [
     {
-      id: 'total-tasks',
-      label: 'Total Tasks',
-      value: String(metrics.totalTasks),
-      meta: `${metrics.completionRate}% completed`,
+      id: 'active-tasks',
+      label: 'Active Tasks',
+      value: String(metrics.activeTasks),
+      meta: `${metrics.totalTasks} total · ${metrics.inProgressTasks} in progress`,
       metaTone: 'text-[var(--ff-text-secondary)]',
       icon: ListTodo,
       progress: metrics.completionRate,
@@ -28,18 +28,24 @@ export function StatsGrid() {
       id: 'completed-tasks',
       label: 'Completed Tasks',
       value: String(metrics.completedTasks),
-      meta: '+18% vs last week',
+      meta: `${metrics.completionRate}% completion rate`,
       metaTone: 'text-[var(--ff-success)]',
       icon: CheckCircle2,
       progress: null,
     },
     {
-      id: 'pending-tasks',
-      label: 'Pending Tasks',
-      value: String(metrics.pendingTasks),
-      meta: `${metrics.highPriorityPending} high priority`,
-      metaTone: 'text-[var(--ff-warning)]',
-      icon: Clock3,
+      id: 'overdue-tasks',
+      label: 'Overdue Tasks',
+      value: String(metrics.overdueTasks),
+      meta:
+        metrics.overdueTasks > 0
+          ? `${metrics.highPriorityPending} high / urgent active`
+          : `${metrics.dueTodayTasks} due today`,
+      metaTone:
+        metrics.overdueTasks > 0
+          ? 'text-[var(--ff-danger)]'
+          : 'text-[var(--ff-text-secondary)]',
+      icon: AlertCircle,
       progress: null,
     },
     {

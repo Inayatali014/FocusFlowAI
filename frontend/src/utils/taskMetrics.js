@@ -1,3 +1,5 @@
+import { getDueMeta } from './dateUtils'
+
 export function computeDashboardMetrics(
   tasks,
   schedule,
@@ -5,16 +7,34 @@ export function computeDashboardMetrics(
   extraFocusMinutes = 0
 ) {
   const totalTasks = tasks.length
-  const completedTasks = tasks.filter((task) => task.completed).length
+  const completedTasks = tasks.filter(
+    (task) => task.completed || task.status === 'Completed'
+  ).length
   const pendingTasks = totalTasks - completedTasks
   const completionRate =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
 
-  const highPriorityPending = tasks.filter(
-    (task) => !task.completed && task.priority === 'High'
+  const inProgressTasks = tasks.filter(
+    (task) => task.status === 'In Progress'
   ).length
 
-  // Base deep focus minutes today: 4h 10m (250m) + extra minutes from completed focus blocks/sessions
+  const highPriorityPending = tasks.filter(
+    (task) =>
+      !task.completed &&
+      task.status !== 'Completed' &&
+      (task.priority === 'High' || task.priority === 'Urgent')
+  ).length
+
+  const overdueTasks = tasks.filter((task) => {
+    if (task.completed || task.status === 'Completed') return false
+    return getDueMeta(task.dueDate, false).key === 'overdue'
+  }).length
+
+  const dueTodayTasks = tasks.filter((task) => {
+    if (task.completed || task.status === 'Completed') return false
+    return getDueMeta(task.dueDate, false).key === 'today'
+  }).length
+
   const completedScheduleBonus = schedule
     .filter((item) => item.status === 'Completed')
     .reduce((acc, item) => acc + (parseInt(item.durationLabel, 10) || 0), 0)
@@ -26,7 +46,6 @@ export function computeDashboardMetrics(
     Math.round((focusMinutesToday / focusGoalMinutes) * 100)
   )
 
-  // Productivity score reacts smoothly to task completion rate and focus consistency
   const baseScore = 72
   const completionContribution = Math.round(completionRate * 0.22)
   const focusContribution = Math.round((focusProgressPercent / 100) * 8)
@@ -35,13 +54,16 @@ export function computeDashboardMetrics(
     baseScore + completionContribution + focusContribution - 5
   )
 
-  // Remaining deep work capacity today
   const remainingMinutes = Math.max(45, 255 - extraFocusMinutes)
 
   return {
     totalTasks,
+    activeTasks: pendingTasks,
     completedTasks,
     pendingTasks,
+    inProgressTasks,
+    overdueTasks,
+    dueTodayTasks,
     completionRate,
     highPriorityPending,
     focusMinutesToday,

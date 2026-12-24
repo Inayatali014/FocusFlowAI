@@ -14,12 +14,12 @@ async function verifyDatabaseConnection() {
     }
 
     const createdTask = await Task.create({
+      userId: new mongoose.Types.ObjectId(),
       title: '[DB_VERIFY] MongoDB Atlas connectivity check',
       priority: 'Low',
-      category: 'System',
+      category: 'Other',
+      status: 'To Do',
       estimatedMinutes: 15,
-      deadlineStatus: 'On Track',
-      deepWork: false,
     })
     createdTaskId = createdTask._id
 

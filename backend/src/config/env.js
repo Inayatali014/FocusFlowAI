@@ -32,6 +32,27 @@ if (missingVars.length > 0) {
   )
 }
 
+function detectAiProvider() {
+  if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()) {
+    return {
+      provider: 'gemini',
+      apiKey: process.env.GEMINI_API_KEY.trim(),
+      model: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+    }
+  }
+  if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()) {
+    return {
+      provider: 'openai',
+      apiKey: process.env.OPENAI_API_KEY.trim(),
+      model: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
+      baseUrl: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').trim(),
+    }
+  }
+  return null
+}
+
+const aiConfig = detectAiProvider()
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -40,7 +61,16 @@ export const env = {
   mongoDbName: 'focusflow',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   authCookieName: 'focusflow_token',
+  ai: {
+    configured: Boolean(aiConfig),
+    provider: aiConfig?.provider || null,
+    model: aiConfig?.model || null,
+  },
   envSource,
   hasMongoUri: Boolean(process.env.MONGODB_URI),
   hasJwtSecret: Boolean(process.env.JWT_SECRET),
+}
+
+export function getAiCredentials() {
+  return detectAiProvider()
 }

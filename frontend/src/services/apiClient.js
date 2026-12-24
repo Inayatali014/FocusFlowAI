@@ -49,6 +49,17 @@ async function apiRequest(endpoint, options = {}) {
   return data
 }
 
+function buildQueryString(params = {}) {
+  const search = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '' && value !== 'all') {
+      search.set(key, String(value))
+    }
+  })
+  const str = search.toString()
+  return str ? `?${str}` : ''
+}
+
 export const authApi = {
   register(payload) {
     return apiRequest('/auth/register', {
@@ -83,6 +94,210 @@ export const userApi = {
   updateProfile(payload) {
     return apiRequest('/users/profile', {
       method: 'PATCH',
+      body: payload,
+    })
+  },
+}
+
+export const taskApi = {
+  list(params = {}) {
+    return apiRequest(`/tasks${buildQueryString(params)}`, {
+      method: 'GET',
+    })
+  },
+  getSummary() {
+    return apiRequest('/tasks/summary', {
+      method: 'GET',
+    })
+  },
+  getById(taskId) {
+    return apiRequest(`/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'GET',
+    })
+  },
+  create(payload) {
+    return apiRequest('/tasks', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  update(taskId, payload) {
+    return apiRequest(`/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'PATCH',
+      body: payload,
+    })
+  },
+  updateStatus(taskId, status) {
+    return apiRequest(`/tasks/${encodeURIComponent(taskId)}/status`, {
+      method: 'PATCH',
+      body: { status },
+    })
+  },
+  remove(taskId) {
+    return apiRequest(`/tasks/${encodeURIComponent(taskId)}`, {
+      method: 'DELETE',
+    })
+  },
+  addSubtask(taskId, payload) {
+    return apiRequest(`/tasks/${encodeURIComponent(taskId)}/subtasks`, {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  updateSubtask(taskId, subtaskId, payload) {
+    return apiRequest(
+      `/tasks/${encodeURIComponent(taskId)}/subtasks/${encodeURIComponent(subtaskId)}`,
+      {
+        method: 'PATCH',
+        body: payload,
+      }
+    )
+  },
+  deleteSubtask(taskId, subtaskId) {
+    return apiRequest(
+      `/tasks/${encodeURIComponent(taskId)}/subtasks/${encodeURIComponent(subtaskId)}`,
+      {
+        method: 'DELETE',
+      }
+    )
+  },
+  getAiStatus() {
+    return apiRequest('/tasks/ai/status', {
+      method: 'GET',
+    })
+  },
+  suggestAttributes(payload) {
+    return apiRequest('/tasks/ai/suggest', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+}
+
+export const plannerApi = {
+  getPreferences() {
+    return apiRequest('/planner/preferences', { method: 'GET' })
+  },
+  updatePreferences(payload) {
+    return apiRequest('/planner/preferences', {
+      method: 'PATCH',
+      body: payload,
+    })
+  },
+  getDay(date) {
+    return apiRequest(`/planner/day${buildQueryString({ date })}`, {
+      method: 'GET',
+    })
+  },
+  getWeek(date) {
+    return apiRequest(`/planner/week${buildQueryString({ date })}`, {
+      method: 'GET',
+    })
+  },
+  getConflicts(params = {}) {
+    return apiRequest(`/planner/conflicts${buildQueryString(params)}`, {
+      method: 'GET',
+    })
+  },
+  scheduleTask(payload) {
+    return apiRequest('/planner/scheduled-tasks', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  updateScheduledTask(blockId, payload) {
+    return apiRequest(
+      `/planner/scheduled-tasks/${encodeURIComponent(blockId)}`,
+      {
+        method: 'PATCH',
+        body: payload,
+      }
+    )
+  },
+  removeScheduledTask(blockId) {
+    return apiRequest(
+      `/planner/scheduled-tasks/${encodeURIComponent(blockId)}`,
+      {
+        method: 'DELETE',
+      }
+    )
+  },
+  createTimeBlock(payload) {
+    return apiRequest('/planner/time-blocks', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  updateTimeBlock(blockId, payload) {
+    return apiRequest(`/planner/time-blocks/${encodeURIComponent(blockId)}`, {
+      method: 'PATCH',
+      body: payload,
+    })
+  },
+  deleteTimeBlock(blockId) {
+    return apiRequest(`/planner/time-blocks/${encodeURIComponent(blockId)}`, {
+      method: 'DELETE',
+    })
+  },
+  getAiStatus() {
+    return apiRequest('/planner/ai/status', { method: 'GET' })
+  },
+  generateDailyPlan(payload) {
+    return apiRequest('/planner/ai/daily-plan', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  generateWeeklyPlan(payload) {
+    return apiRequest('/planner/ai/weekly-plan', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  suggestTaskSlot(payload) {
+    return apiRequest('/planner/ai/suggest-slot', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  reschedule(payload) {
+    return apiRequest('/planner/ai/reschedule', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  resolveConflicts(payload) {
+    return apiRequest('/planner/ai/resolve-conflicts', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  assistant(payload) {
+    return apiRequest('/planner/ai/assistant', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  applyProposal(actions) {
+    return apiRequest('/planner/proposals/apply', {
+      method: 'POST',
+      body: { actions },
+    })
+  },
+}
+
+export const insightsApi = {
+  getOverview(params = {}) {
+    return apiRequest(`/insights${buildQueryString(params)}`, {
+      method: 'GET',
+    })
+  },
+  getAiStatus() {
+    return apiRequest('/insights/ai/status', { method: 'GET' })
+  },
+  generateAiInsights(payload = {}) {
+    return apiRequest('/insights/ai/generate', {
+      method: 'POST',
       body: payload,
     })
   },

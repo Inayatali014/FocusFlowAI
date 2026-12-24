@@ -3,18 +3,45 @@ import {
   INITIAL_AI_RECOMMENDATIONS,
   INITIAL_NOTIFICATIONS,
   INITIAL_SCHEDULE,
-  INITIAL_TASKS,
   INITIAL_WEEKLY_ACTIVITY,
   USER_PROFILE,
 } from '../data/mockDashboardData'
-import { deriveDeadlineStatus, formatDueLabelFromInput } from '../utils/dateUtils'
+import { taskApi } from '../services/apiClient'
+import { getDueMeta } from '../utils/dateUtils'
 import { getNextTaskRecommendation } from '../utils/recommendationEngine'
 import { computeDashboardMetrics } from '../utils/taskMetrics'
 import { useAuth } from './authStore'
 import { FocusFlowContext } from './focusFlowStore'
 
+function enrichTask(task) {
+  if (!task) return null
+  const completed = Boolean(task.completed || task.status === 'Completed')
+  const dueMeta = getDueMeta(task.dueDate, completed)
+  return {
+    ...task,
+    completed,
+    status: task.status || (completed ? 'Completed' : 'To Do'),
+    dueLabel: dueMeta.label,
+    dueKey: dueMeta.key,
+    dueBadge: dueMeta.badge,
+    deadlineStatus: dueMeta.deadlineStatus,
+    subtasks: Array.isArray(task.subtasks) ? task.subtasks : [],
+    subtaskStats: task.subtaskStats || {
+      total: Array.isArray(task.subtasks) ? task.subtasks.length : 0,
+      completed: Array.isArray(task.subtasks)
+        ? task.subtasks.filter((s) => s.completed).length
+        : 0,
+    },
+  }
+}
+
 export function FocusFlowProvider({ children }) {
-  const { user: authUser, updateProfile: updateAuthProfile } = useAuth()
+  const {
+    user: authUser,
+    isAuthenticated,
+    updateProfile: updateAuthProfile,
+    restoreSession,
+  } = useAuth()
   const [localUser, setLocalUser] = useState(USER_PROFILE)
   const user = useMemo(
     () =>
@@ -30,7 +57,17 @@ export function FocusFlowProvider({ children }) {
         : localUser,
     [authUser, localUser]
   )
-  const [tasks, setTasks] = useState(INITIAL_TASKS)
+
+  const [tasks, setTasks] = useState([])
+  const [tasksLoading, setTasksLoading] = useState(false)
+  const [tasksError, setTasksError] = useState('')
+  const [aiStatus, setAiStatus] = useState({
+    loaded: false,
+    available: false,
+    provider: null,
+    message: '',
+  })
+
   const [schedule, setSchedule] = useState(INITIAL_SCHEDULE)
   const [weeklyData, setWeeklyData] = useState(INITIAL_WEEKLY_ACTIVITY)
   const [recommendations, setRecommendations] = useState(
@@ -43,8 +80,6 @@ export function FocusFlowProvider({ children }) {
   const [skippedRecommendationIds, setSkippedRecommendationIds] = useState([])
   const [extraFocusMinutes, setExtraFocusMinutes] = useState(0)
   const [toast, setToast] = useState(null)
-
-  // Live focus timer state for "What Should I Do Now?" -> Start task
   const [activeFocusSession, setActiveFocusSession] = useState(null)
 
   const showToast = useCallback((message, tone = 'info') => {
@@ -56,6 +91,88 @@ export function FocusFlowProvider({ children }) {
     const timer = setTimeout(() => setToast(null), 3200)
     return () => clearTimeout(timer)
   }, [toast])
+
+  const handleApiAuthError = useCallback(
+    (err) => {
+      if (err?.status === 401) {
+        setTasks([])
+        restoreSession()
+        return true
+      }
+      return false
+    },
+    [restoreSession]
+  )
+
+  const refreshTasks = useCallback(async () => {
+    if (!isAuthenticated) {
+      setTasks([])
+      setTasksError('')
+      setTasksLoading(false)
+      return
+    }
+    setTasksLoading(true)
+    setTasksError('')
+    try {
+      const data = await taskApi.list({ sortBy: 'createdAt', sortOrder: 'desc' })
+      const loaded = Array.isArray(data?.tasks) ? data.tasks.map(enrichTask) : []
+      setTasks(loaded)
+    } catch (err) {
+      if (!handleApiAuthError(err)) {
+        setTasksError(err?.message || 'Unable to load your tasks.')
+      }
+    } finally {
+      setTasksLoading(false)
+    }
+  }, [isAuthenticated, handleApiAuthError])
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined
+
+    let active = true
+
+    taskApi
+      .list({ sortBy: 'createdAt', sortOrder: 'desc' })
+      .then((data) => {
+        if (!active) return
+        setTasks(Array.isArray(data?.tasks) ? data.tasks.map(enrichTask) : [])
+        setTasksError('')
+      })
+      .catch((err) => {
+        if (!active) return
+        if (!handleApiAuthError(err)) {
+          setTasksError(err?.message || 'Unable to load your tasks.')
+        }
+      })
+      .finally(() => {
+        if (active) setTasksLoading(false)
+      })
+
+    taskApi
+      .getAiStatus()
+      .then((status) => {
+        if (!active) return
+        setAiStatus({
+          loaded: true,
+          available: Boolean(status?.available),
+          provider: status?.provider || null,
+          message: status?.message || '',
+        })
+      })
+      .catch(() => {
+        if (!active) return
+        setAiStatus({
+          loaded: true,
+          available: false,
+          provider: null,
+          message: 'AI suggestions are currently unavailable.',
+        })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [isAuthenticated, handleApiAuthError])
 
   const isFocusRunning = Boolean(activeFocusSession?.isRunning)
 
@@ -73,135 +190,184 @@ export function FocusFlowProvider({ children }) {
     return () => clearInterval(interval)
   }, [isFocusRunning])
 
+  const visibleTasks = useMemo(
+    () => (isAuthenticated ? tasks : []),
+    [isAuthenticated, tasks]
+  )
+
   const metrics = useMemo(
     () =>
       computeDashboardMetrics(
-        tasks,
+        visibleTasks,
         schedule,
         user.dailyFocusGoalHours,
         extraFocusMinutes
       ),
-    [tasks, schedule, user.dailyFocusGoalHours, extraFocusMinutes]
+    [visibleTasks, schedule, user.dailyFocusGoalHours, extraFocusMinutes]
   )
 
   const nextTaskRecommendation = useMemo(
-    () => getNextTaskRecommendation(tasks, skippedRecommendationIds),
-    [tasks, skippedRecommendationIds]
+    () => getNextTaskRecommendation(visibleTasks, skippedRecommendationIds),
+    [visibleTasks, skippedRecommendationIds]
   )
 
   const addTask = useCallback(
-    ({
+    async ({
       title,
+      description = '',
       priority = 'Medium',
-      dueDate = '2026-12-16',
+      status = 'To Do',
+      dueDate = '',
       estimatedMinutes = 45,
-      category = 'Focus',
-      addToSchedule = true,
+      category = 'Work',
+      subtasks = [],
+      addToSchedule = false,
     }) => {
-      const trimmed = title.trim()
-      if (!trimmed) return
-
-      const newTaskId = `task-${Date.now()}`
-      const deadlineStatus = deriveDeadlineStatus(dueDate, false)
-      const dueLabel = formatDueLabelFromInput(dueDate)
-
-      const newTask = {
-        id: newTaskId,
-        title: trimmed,
-        priority,
-        dueDate,
-        dueLabel,
-        estimatedMinutes: Number(estimatedMinutes) || 45,
-        deadlineStatus,
-        category,
-        completed: false,
-        deepWork: Number(estimatedMinutes) >= 45,
+      const trimmed = String(title || '').trim()
+      if (!trimmed) {
+        throw new Error('Task title is required.')
       }
 
-      setTasks((prev) => [newTask, ...prev])
+      try {
+        const data = await taskApi.create({
+          title: trimmed,
+          description,
+          category,
+          priority,
+          status,
+          dueDate: dueDate || null,
+          estimatedMinutes: Number(estimatedMinutes) || 45,
+          subtasks,
+        })
 
-      if (addToSchedule) {
-        const startHour = 16
-        const startMin = 30
-        const duration = Number(estimatedMinutes) || 45
-        const totalEnd = startHour * 60 + startMin + duration
-        const endHour = Math.floor(totalEnd / 60) % 24
-        const endMin = totalEnd % 60
-        const endTime = `${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`
+        const created = enrichTask(data.task)
+        setTasks((prev) => [created, ...prev])
 
-        setSchedule((prev) => [
-          ...prev,
-          {
-            id: `sched-${Date.now()}`,
-            taskId: newTaskId,
-            startTime: '16:30',
-            endTime,
-            durationLabel: `${duration}m`,
-            title: trimmed,
-            subtitle: 'Quick Added · AI Slot',
-            priority,
-            status: 'AI Block',
-            progress: 0,
-          },
-        ])
-      }
+        if (addToSchedule) {
+          const duration = created.estimatedMinutes || 45
+          const startHour = 16
+          const startMin = 30
+          const totalEnd = startHour * 60 + startMin + duration
+          const endHour = Math.floor(totalEnd / 60) % 24
+          const endMin = totalEnd % 60
+          const endTime = `${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`
 
-      setWeeklyData((prev) =>
-        prev.map((day) =>
-          day.isToday
-            ? { ...day, tasksPlanned: day.tasksPlanned + 1 }
-            : day
+          setSchedule((prev) => [
+            ...prev,
+            {
+              id: `sched-${Date.now()}`,
+              taskId: created.id,
+              startTime: '16:30',
+              endTime,
+              durationLabel: `${duration}m`,
+              title: created.title,
+              subtitle: 'Quick Added · Focus Block',
+              priority: created.priority,
+              status: 'AI Block',
+              progress: 0,
+            },
+          ])
+        }
+
+        setWeeklyData((prev) =>
+          prev.map((day) =>
+            day.isToday ? { ...day, tasksPlanned: day.tasksPlanned + 1 } : day
+          )
         )
-      )
 
-      setNotifications((prev) => [
-        {
-          id: `notif-${Date.now()}`,
-          title: 'Task created',
-          message: `"${trimmed}" (${priority}) added to your workspace.`,
-          time: 'Just now',
-          type: 'ai',
-          unread: true,
-        },
-        ...prev,
-      ])
+        setNotifications((prev) => [
+          {
+            id: `notif-${Date.now()}`,
+            title: 'Task created',
+            message: `"${created.title}" (${created.priority}) saved to your tasks.`,
+            time: 'Just now',
+            type: 'ai',
+            unread: true,
+          },
+          ...prev,
+        ])
 
-      showToast(`Added "${trimmed}"`, 'success')
+        showToast(`Created "${created.title}"`, 'success')
+        return created
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
+      }
     },
-    [showToast]
+    [showToast, handleApiAuthError]
+  )
+
+  const updateTask = useCallback(
+    async (taskId, updates) => {
+      try {
+        const data = await taskApi.update(taskId, updates)
+        const updated = enrichTask(data.task)
+        setTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? updated : task))
+        )
+        showToast(`Updated "${updated.title}"`, 'success')
+        return updated
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
+      }
+    },
+    [showToast, handleApiAuthError]
+  )
+
+  const changeTaskStatus = useCallback(
+    async (taskId, nextStatus) => {
+      try {
+        const data = await taskApi.updateStatus(taskId, nextStatus)
+        const updated = enrichTask(data.task)
+        setTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? updated : task))
+        )
+
+        setSchedule((prev) =>
+          prev.map((block) =>
+            block.taskId === taskId
+              ? {
+                  ...block,
+                  status:
+                    updated.status === 'Completed'
+                      ? 'Completed'
+                      : updated.status === 'In Progress'
+                        ? 'Active'
+                        : 'Upcoming',
+                  progress:
+                    updated.status === 'Completed'
+                      ? 100
+                      : updated.status === 'In Progress'
+                        ? Math.max(block.progress, 40)
+                        : 0,
+                }
+              : block
+          )
+        )
+
+        showToast(
+          updated.status === 'Completed'
+            ? `Completed "${updated.title}"`
+            : `Moved "${updated.title}" to ${updated.status}`,
+          updated.status === 'Completed' ? 'success' : 'info'
+        )
+        return updated
+      } catch (err) {
+        handleApiAuthError(err)
+        showToast(err?.message || 'Unable to update task status.', 'info')
+        throw err
+      }
+    },
+    [showToast, handleApiAuthError]
   )
 
   const toggleTaskCompletion = useCallback(
-    (taskId) => {
-      let toggledTaskTitle = ''
-      let nextCompletedState = false
-
-      setTasks((prev) =>
-        prev.map((task) => {
-          if (task.id !== taskId) return task
-          toggledTaskTitle = task.title
-          nextCompletedState = !task.completed
-          return {
-            ...task,
-            completed: nextCompletedState,
-            deadlineStatus: nextCompletedState
-              ? 'On Track'
-              : deriveDeadlineStatus(task.dueDate, false),
-          }
-        })
-      )
-
-      setSchedule((prev) =>
-        prev.map((block) => {
-          if (block.taskId !== taskId) return block
-          return {
-            ...block,
-            status: nextCompletedState ? 'Completed' : 'Upcoming',
-            progress: nextCompletedState ? 100 : 25,
-          }
-        })
-      )
-
+    async (taskId) => {
+      const target = tasks.find((t) => t.id === taskId)
+      if (!target) return null
+      const nextStatus = target.completed ? 'To Do' : 'Completed'
+      const updated = await changeTaskStatus(taskId, nextStatus)
       setWeeklyData((prev) =>
         prev.map((day) =>
           day.isToday
@@ -209,23 +375,107 @@ export function FocusFlowProvider({ children }) {
                 ...day,
                 tasksCompleted: Math.max(
                   0,
-                  day.tasksCompleted + (nextCompletedState ? 1 : -1)
+                  day.tasksCompleted + (nextStatus === 'Completed' ? 1 : -1)
                 ),
               }
             : day
         )
       )
+      return updated
+    },
+    [tasks, changeTaskStatus]
+  )
 
-      if (toggledTaskTitle) {
+  const deleteTask = useCallback(
+    async (taskId) => {
+      const target = tasks.find((t) => t.id === taskId)
+      try {
+        await taskApi.remove(taskId)
+        setTasks((prev) => prev.filter((task) => task.id !== taskId))
+        setSchedule((prev) => prev.filter((block) => block.taskId !== taskId))
+        if (activeFocusSession?.taskId === taskId) {
+          setActiveFocusSession(null)
+        }
         showToast(
-          nextCompletedState
-            ? `Completed "${toggledTaskTitle}"`
-            : `Reopened "${toggledTaskTitle}"`,
-          nextCompletedState ? 'success' : 'info'
+          target ? `Deleted "${target.title}"` : 'Task deleted',
+          'info'
         )
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
       }
     },
-    [showToast]
+    [tasks, activeFocusSession, showToast, handleApiAuthError]
+  )
+
+  const addSubtask = useCallback(
+    async (taskId, title) => {
+      try {
+        const data = await taskApi.addSubtask(taskId, { title })
+        const updated = enrichTask(data.task)
+        setTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? updated : task))
+        )
+        return updated
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
+      }
+    },
+    [handleApiAuthError]
+  )
+
+  const updateSubtask = useCallback(
+    async (taskId, subtaskId, payload) => {
+      try {
+        const data = await taskApi.updateSubtask(taskId, subtaskId, payload)
+        const updated = enrichTask(data.task)
+        setTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? updated : task))
+        )
+        return updated
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
+      }
+    },
+    [handleApiAuthError]
+  )
+
+  const deleteSubtask = useCallback(
+    async (taskId, subtaskId) => {
+      try {
+        const data = await taskApi.deleteSubtask(taskId, subtaskId)
+        const updated = enrichTask(data.task)
+        setTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? updated : task))
+        )
+        return updated
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
+      }
+    },
+    [handleApiAuthError]
+  )
+
+  const requestAiSuggestions = useCallback(
+    async (payload) => {
+      try {
+        const result = await taskApi.suggestAttributes(payload)
+        setAiStatus((prev) => ({
+          loaded: true,
+          available: Boolean(result?.available),
+          provider: result?.provider || prev.provider,
+          message: result?.message || prev.message,
+        }))
+        return result
+      } catch (err) {
+        handleApiAuthError(err)
+        throw err
+      }
+    },
+    [handleApiAuthError]
   )
 
   const toggleScheduleBlock = useCallback(
@@ -249,16 +499,11 @@ export function FocusFlowProvider({ children }) {
       )
 
       if (linkedTaskId) {
-        setTasks((prev) =>
-          prev.map((task) =>
-            task.id === linkedTaskId
-              ? { ...task, completed: becomingCompleted }
-              : task
-          )
-        )
-      }
-
-      if (blockTitle) {
+        changeTaskStatus(
+          linkedTaskId,
+          becomingCompleted ? 'Completed' : 'In Progress'
+        ).catch(() => {})
+      } else if (blockTitle) {
         showToast(
           becomingCompleted
             ? `Finished block "${blockTitle}"`
@@ -267,7 +512,7 @@ export function FocusFlowProvider({ children }) {
         )
       }
     },
-    [showToast]
+    [changeTaskStatus, showToast]
   )
 
   const startFocusOnTask = useCallback(
@@ -325,14 +570,18 @@ export function FocusFlowProvider({ children }) {
     )
   }, [])
 
-  const completeActiveFocusSession = useCallback(() => {
+  const completeActiveFocusSession = useCallback(async () => {
     if (!activeFocusSession) return
     const { taskId, title } = activeFocusSession
     setExtraFocusMinutes((prev) => prev + 25)
-    toggleTaskCompletion(taskId)
+    try {
+      await changeTaskStatus(taskId, 'Completed')
+    } catch {
+      // Error already surfaced via toast
+    }
     setActiveFocusSession(null)
     showToast(`Completed focus sprint for "${title}" (+25m logged)`, 'success')
-  }, [activeFocusSession, toggleTaskCompletion, showToast])
+  }, [activeFocusSession, changeTaskStatus, showToast])
 
   const skipNextTaskRecommendation = useCallback(() => {
     if (!nextTaskRecommendation?.task) return
@@ -407,7 +656,14 @@ export function FocusFlowProvider({ children }) {
 
   const value = {
     user,
-    tasks,
+    tasks: visibleTasks,
+    tasksLoading: isAuthenticated ? tasksLoading : false,
+    tasksError: isAuthenticated ? tasksError : '',
+    refreshTasks,
+    aiStatus: isAuthenticated
+      ? aiStatus
+      : { loaded: false, available: false, provider: null, message: '' },
+    requestAiSuggestions,
     schedule,
     weeklyData,
     recommendations,
@@ -427,7 +683,13 @@ export function FocusFlowProvider({ children }) {
     nextTaskRecommendation,
     skipNextTaskRecommendation,
     addTask,
+    updateTask,
+    changeTaskStatus,
+    deleteTask,
     toggleTaskCompletion,
+    addSubtask,
+    updateSubtask,
+    deleteSubtask,
     toggleScheduleBlock,
     applyRecommendation,
     dismissRecommendation,
