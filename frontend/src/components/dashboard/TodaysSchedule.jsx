@@ -1,15 +1,16 @@
-import { CalendarX2, Check } from 'lucide-react'
+import { CalendarX2, Check, Loader2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useFocusFlow } from '../../context/focusFlowStore'
+import { formatDuration } from '../../utils/dateUtils'
 import { EmptyState } from '../common/EmptyState'
 import { PriorityBadge } from '../common/PriorityBadge'
 import { StatusBadge } from '../common/StatusBadge'
 import { Card } from '../ui/Card'
-import { ProgressBar } from '../ui/ProgressBar'
 
 export function TodaysSchedule() {
-  const { schedule, searchQuery, toggleScheduleBlock } = useFocusFlow()
+  const { schedule, dashboardLoading, searchQuery, changeTaskStatus } =
+    useFocusFlow()
 
   const filteredSchedule = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -17,7 +18,7 @@ export function TodaysSchedule() {
     return schedule.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q)
+        (item.blockType || '').toLowerCase().includes(q)
     )
   }, [schedule, searchQuery])
 
@@ -35,26 +36,37 @@ export function TodaysSchedule() {
         </Link>
       </div>
 
-      {filteredSchedule.length === 0 ? (
+      {dashboardLoading && schedule.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center gap-2 py-10 text-xs text-[var(--ff-text-secondary)]">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--ff-accent-primary)]" />
+          <span>Loading schedule...</span>
+        </div>
+      ) : filteredSchedule.length === 0 ? (
         <div className="flex flex-1 items-center justify-center">
           <EmptyState
             icon={CalendarX2}
-            title="No matching schedule blocks"
-            description="Adjust your search filter or quick-add a task to schedule a block."
+            title={
+              searchQuery ? 'No matching blocks' : 'Nothing scheduled today'
+            }
+            description={
+              searchQuery
+                ? 'Try a different search filter.'
+                : 'Schedule tasks or time blocks in Smart Planner to see them here.'
+            }
           />
         </div>
       ) : (
         <div className="space-y-2.5">
           {filteredSchedule.map((item) => {
-            const isActive = item.status === 'Active'
-            const isAiBlock = item.status === 'AI Block'
+            const isTask = item.itemType === 'task'
             const isDone = item.status === 'Completed'
+            const isActive = item.status === 'Active'
 
             const cardHighlight = isActive
               ? 'border-[var(--ff-accent-primary-border)] bg-[var(--ff-accent-primary-soft)]'
-              : isAiBlock
+              : item.aiSuggested
                 ? 'border-[var(--ff-accent-secondary-border)] bg-[var(--ff-accent-secondary-soft)]'
-                : 'border-[var(--ff-border-soft)] bg-[var(--ff-bg-secondary)]/70 hover:border-[var(--ff-border)]'
+                : 'border-[var(--ff-border-soft)] bg-[var(--ff-bg-secondary)]/70'
 
             return (
               <div
@@ -63,20 +75,27 @@ export function TodaysSchedule() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <button
-                      type="button"
-                      onClick={() => toggleScheduleBlock(item.id)}
-                      aria-label={`Mark ${item.title} as ${
-                        isDone ? 'active' : 'completed'
-                      }`}
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
-                        isDone
-                          ? 'border-[var(--ff-success)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]'
-                          : 'border-[var(--ff-border)] bg-[var(--ff-bg-card)] text-transparent hover:border-[var(--ff-accent-primary)]'
-                      }`}
-                    >
-                      <Check className="h-3 w-3" />
-                    </button>
+                    {isTask && item.taskId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          changeTaskStatus(
+                            item.taskId,
+                            isDone ? 'To Do' : 'Completed'
+                          )
+                        }
+                        aria-label={`Mark ${item.title} as ${
+                          isDone ? 'to do' : 'completed'
+                        }`}
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                          isDone
+                            ? 'border-[var(--ff-success)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]'
+                            : 'border-[var(--ff-border)] bg-[var(--ff-bg-card)] text-transparent hover:border-[var(--ff-accent-primary)]'
+                        }`}
+                      >
+                        <Check className="h-3 w-3" />
+                      </button>
+                    )}
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -84,7 +103,7 @@ export function TodaysSchedule() {
                           {item.startTime} – {item.endTime}
                         </span>
                         <span className="text-[11px] text-[var(--ff-text-muted)]">
-                          · {item.durationLabel}
+                          · {formatDuration(item.durationMinutes)}
                         </span>
                       </div>
                       <p
@@ -98,32 +117,19 @@ export function TodaysSchedule() {
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         <span className="text-[11px] text-[var(--ff-text-secondary)]">
-                          {item.subtitle}
+                          {isTask ? 'Scheduled Task' : item.blockType}
                         </span>
-                        <PriorityBadge priority={item.priority} />
+                        {isTask && item.task?.priority && (
+                          <PriorityBadge priority={item.task.priority} />
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  <StatusBadge status={item.status} />
+                  <StatusBadge
+                    status={item.aiSuggested && !isDone ? 'AI Block' : item.status}
+                  />
                 </div>
-
-                {(item.progress > 0 || isActive) && (
-                  <div className="mt-3 pl-8">
-                    <ProgressBar
-                      value={item.progress}
-                      heightClass="h-1"
-                      colorClass={
-                        isDone
-                          ? 'bg-[var(--ff-success)]'
-                          : isAiBlock
-                            ? 'bg-[var(--ff-accent-secondary)]'
-                            : 'bg-[var(--ff-accent-primary)]'
-                      }
-                      label={`${item.title} progress`}
-                    />
-                  </div>
-                )}
               </div>
             )
           })}

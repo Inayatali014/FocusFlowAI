@@ -1,93 +1,103 @@
-import { Check, RotateCcw, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useFocusFlow } from '../../context/focusFlowStore'
 import { EmptyState } from '../common/EmptyState'
 import { Card } from '../ui/Card'
 
 export function AiRecommendations() {
-  const {
-    recommendations,
-    applyRecommendation,
-    dismissRecommendation,
-    restoreRecommendations,
-  } = useFocusFlow()
-
-  const visibleRecs = recommendations.filter((rec) => !rec.dismissed)
-  const featured = visibleRecs[0]
+  const { alerts, dismissAlert, restoreAlerts, dashboardData } = useFocusFlow()
+  const featured = alerts[0]
 
   return (
     <Card className="p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-[var(--ff-text-primary)]">
-          AI Recommendations
+          Priority Alerts &amp; Insights
         </h3>
-        {visibleRecs.length > 0 && (
+        {alerts.length > 0 && (
           <span className="text-[11px] font-medium text-[var(--ff-text-secondary)]">
-            {visibleRecs.length} active{' '}
-            {visibleRecs.length === 1 ? 'suggestion' : 'suggestions'}
+            {alerts.length} active {alerts.length === 1 ? 'alert' : 'alerts'}
           </span>
         )}
       </div>
 
       {!featured ? (
         <EmptyState
-          icon={Sparkles}
-          title="Recommendations cleared"
-          description="You've reviewed all current AI workflow optimizations."
-          actionLabel="Restore suggestions"
-          onAction={restoreRecommendations}
+          icon={dashboardData?.taskStats?.totalTasks ? CheckCircle2 : Sparkles}
+          title={
+            dashboardData?.alerts?.length > 0
+              ? 'Alerts dismissed'
+              : 'All clear for now'
+          }
+          description={
+            dashboardData?.alerts?.length > 0
+              ? 'You dismissed current alerts derived from your tasks and workload.'
+              : 'No overdue tasks or overloaded days detected.'
+          }
+          actionLabel={
+            dashboardData?.alerts?.length > 0 ? 'Show alerts again' : undefined
+          }
+          onAction={
+            dashboardData?.alerts?.length > 0 ? restoreAlerts : undefined
+          }
         />
       ) : (
-        <div className="ff-subsurface rounded-xl p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex items-start gap-2">
+        <div
+          className={`rounded-xl border p-4 ${
+            featured.type === 'danger'
+              ? 'border-[var(--ff-danger-border)] bg-[var(--ff-danger-soft)]'
+              : featured.type === 'warning'
+                ? 'border-[var(--ff-warning-border)] bg-[var(--ff-warning-soft)]'
+                : 'border-[var(--ff-border-soft)] bg-[var(--ff-bg-secondary)]/80'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {featured.type === 'danger' || featured.type === 'warning' ? (
+              <AlertTriangle
+                className={`mt-0.5 h-4 w-4 shrink-0 ${
+                  featured.type === 'danger'
+                    ? 'text-[var(--ff-danger)]'
+                    : 'text-[var(--ff-warning)]'
+                }`}
+              />
+            ) : (
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ff-accent-secondary-text)]" />
+            )}
+            <div className="min-w-0 flex-1">
               <h4 className="text-sm font-semibold text-[var(--ff-text-primary)]">
                 {featured.title}
               </h4>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ff-text-secondary)]">
+                {featured.description}
+              </p>
             </div>
-            <span className="rounded-md bg-[var(--ff-accent-primary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ff-accent-primary-text)]">
-              {featured.impactLabel}
-            </span>
           </div>
-
-          <p className="mt-2 text-xs leading-relaxed text-[var(--ff-text-secondary)]">
-            {featured.description}
-          </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              {featured.applied ? (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ff-success-border)] bg-[var(--ff-success-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ff-success)]">
-                  <Check className="h-3.5 w-3.5" />
-                  Applied to Schedule
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => applyRecommendation(featured.id)}
-                  className="rounded-xl border border-[var(--ff-accent-secondary-border)] bg-[var(--ff-accent-secondary-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ff-accent-secondary-text)] transition hover:brightness-105"
-                >
-                  {featured.actionLabel}
-                </button>
-              )}
-
+              <Link
+                to={featured.actionPath || '/workload'}
+                className="ff-btn-secondary px-3.5 py-1.5 text-xs"
+              >
+                {featured.actionLabel || 'Review'}
+              </Link>
               <button
                 type="button"
-                onClick={() => dismissRecommendation(featured.id)}
+                onClick={() => dismissAlert(featured.id)}
                 className="ff-btn-ghost px-2.5 py-1.5 text-xs"
               >
                 Dismiss
               </button>
             </div>
 
-            {visibleRecs.length > 1 && (
+            {alerts.length > 1 && (
               <button
                 type="button"
-                onClick={() => dismissRecommendation(featured.id)}
+                onClick={() => dismissAlert(featured.id)}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ff-accent-secondary-text)] hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
-                Next tip ({visibleRecs.length - 1} more)
+                Next ({alerts.length - 1} more)
               </button>
             )}
           </div>

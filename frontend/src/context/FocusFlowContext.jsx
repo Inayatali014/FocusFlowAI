@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  INITIAL_AI_RECOMMENDATIONS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_SCHEDULE,
-  INITIAL_WEEKLY_ACTIVITY,
-  USER_PROFILE,
-} from '../data/mockDashboardData'
-import { taskApi } from '../services/apiClient'
+import { USER_PROFILE } from '../data/mockDashboardData'
+import { dashboardApi, taskApi } from '../services/apiClient'
 import { getDueMeta } from '../utils/dateUtils'
 import { getNextTaskRecommendation } from '../utils/recommendationEngine'
-import { computeDashboardMetrics } from '../utils/taskMetrics'
 import { useAuth } from './authStore'
 import { FocusFlowContext } from './focusFlowStore'
 
@@ -61,6 +54,11 @@ export function FocusFlowProvider({ children }) {
   const [tasks, setTasks] = useState([])
   const [tasksLoading, setTasksLoading] = useState(false)
   const [tasksError, setTasksError] = useState('')
+
+  const [dashboardData, setDashboardData] = useState(null)
+  const [dashboardLoading, setDashboardLoading] = useState(false)
+  const [dashboardError, setDashboardError] = useState('')
+
   const [aiStatus, setAiStatus] = useState({
     loaded: false,
     available: false,
@@ -68,17 +66,12 @@ export function FocusFlowProvider({ children }) {
     message: '',
   })
 
-  const [schedule, setSchedule] = useState(INITIAL_SCHEDULE)
-  const [weeklyData, setWeeklyData] = useState(INITIAL_WEEKLY_ACTIVITY)
-  const [recommendations, setRecommendations] = useState(
-    INITIAL_AI_RECOMMENDATIONS
-  )
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS)
+  const [readNotificationIds, setReadNotificationIds] = useState(() => new Set())
+  const [dismissedAlertIds, setDismissedAlertIds] = useState(() => new Set())
   const [searchQuery, setSearchQuery] = useState('')
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false)
   const [focusModeActive, setFocusModeActive] = useState(true)
   const [skippedRecommendationIds, setSkippedRecommendationIds] = useState([])
-  const [extraFocusMinutes, setExtraFocusMinutes] = useState(0)
   const [toast, setToast] = useState(null)
   const [activeFocusSession, setActiveFocusSession] = useState(null)
 
@@ -96,6 +89,7 @@ export function FocusFlowProvider({ children }) {
     (err) => {
       if (err?.status === 401) {
         setTasks([])
+        setDashboardData(null)
         restoreSession()
         return true
       }
@@ -103,6 +97,27 @@ export function FocusFlowProvider({ children }) {
     },
     [restoreSession]
   )
+
+  const refreshDashboard = useCallback(async () => {
+    if (!isAuthenticated) {
+      setDashboardData(null)
+      setDashboardError('')
+      setDashboardLoading(false)
+      return
+    }
+    setDashboardLoading(true)
+    setDashboardError('')
+    try {
+      const data = await dashboardApi.getOverview()
+      setDashboardData(data)
+    } catch (err) {
+      if (!handleApiAuthError(err)) {
+        setDashboardError(err?.message || 'Unable to load dashboard data.')
+      }
+    } finally {
+      setDashboardLoading(false)
+    }
+  }, [isAuthenticated, handleApiAuthError])
 
   const refreshTasks = useCallback(async () => {
     if (!isAuthenticated) {
@@ -115,8 +130,7 @@ export function FocusFlowProvider({ children }) {
     setTasksError('')
     try {
       const data = await taskApi.list({ sortBy: 'createdAt', sortOrder: 'desc' })
-      const loaded = Array.isArray(data?.tasks) ? data.tasks.map(enrichTask) : []
-      setTasks(loaded)
+      setTasks(Array.isArray(data?.tasks) ? data.tasks.map(enrichTask) : [])
     } catch (err) {
       if (!handleApiAuthError(err)) {
         setTasksError(err?.message || 'Unable to load your tasks.')
@@ -146,6 +160,23 @@ export function FocusFlowProvider({ children }) {
       })
       .finally(() => {
         if (active) setTasksLoading(false)
+      })
+
+    dashboardApi
+      .getOverview()
+      .then((data) => {
+        if (!active) return
+        setDashboardData(data)
+        setDashboardError('')
+      })
+      .catch((err) => {
+        if (!active) return
+        if (!handleApiAuthError(err)) {
+          setDashboardError(err?.message || 'Unable to load dashboard data.')
+        }
+      })
+      .finally(() => {
+        if (active) setDashboardLoading(false)
       })
 
     taskApi
@@ -195,15 +226,33 @@ export function FocusFlowProvider({ children }) {
     [isAuthenticated, tasks]
   )
 
-  const metrics = useMemo(
-    () =>
-      computeDashboardMetrics(
-        visibleTasks,
-        schedule,
-        user.dailyFocusGoalHours,
-        extraFocusMinutes
-      ),
-    [visibleTasks, schedule, user.dailyFocusGoalHours, extraFocusMinutes]
+  const visibleDashboard = isAuthenticated ? dashboardData : null
+
+  const alerts = useMemo(() => {
+    const raw = visibleDashboard?.alerts || []
+    return raw.filter((item) => !dismissedAlertIds.has(item.id))
+  }, [visibleDashboard, dismissedAlertIds])
+
+  const notifications = useMemo(() => {
+    return (visibleDashboard?.alerts || []).map((alert) => ({
+      id: alert.id,
+      title: alert.title,
+      message: alert.description,
+      time: 'Live',
+      type:
+        alert.type === 'danger' || alert.type === 'warning' ? 'warning' : 'ai',
+      unread: !readNotificationIds.has(alert.id),
+    }))
+  }, [visibleDashboard, readNotificationIds])
+
+  const schedule = useMemo(
+    () => visibleDashboard?.todaysSchedule || [],
+    [visibleDashboard]
+  )
+
+  const weeklyData = useMemo(
+    () => visibleDashboard?.weeklyActivity || [],
+    [visibleDashboard]
   )
 
   const nextTaskRecommendation = useMemo(
@@ -221,7 +270,6 @@ export function FocusFlowProvider({ children }) {
       estimatedMinutes = 45,
       category = 'Work',
       subtasks = [],
-      addToSchedule = false,
     }) => {
       const trimmed = String(title || '').trim()
       if (!trimmed) {
@@ -242,59 +290,15 @@ export function FocusFlowProvider({ children }) {
 
         const created = enrichTask(data.task)
         setTasks((prev) => [created, ...prev])
-
-        if (addToSchedule) {
-          const duration = created.estimatedMinutes || 45
-          const startHour = 16
-          const startMin = 30
-          const totalEnd = startHour * 60 + startMin + duration
-          const endHour = Math.floor(totalEnd / 60) % 24
-          const endMin = totalEnd % 60
-          const endTime = `${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`
-
-          setSchedule((prev) => [
-            ...prev,
-            {
-              id: `sched-${Date.now()}`,
-              taskId: created.id,
-              startTime: '16:30',
-              endTime,
-              durationLabel: `${duration}m`,
-              title: created.title,
-              subtitle: 'Quick Added · Focus Block',
-              priority: created.priority,
-              status: 'AI Block',
-              progress: 0,
-            },
-          ])
-        }
-
-        setWeeklyData((prev) =>
-          prev.map((day) =>
-            day.isToday ? { ...day, tasksPlanned: day.tasksPlanned + 1 } : day
-          )
-        )
-
-        setNotifications((prev) => [
-          {
-            id: `notif-${Date.now()}`,
-            title: 'Task created',
-            message: `"${created.title}" (${created.priority}) saved to your tasks.`,
-            time: 'Just now',
-            type: 'ai',
-            unread: true,
-          },
-          ...prev,
-        ])
-
         showToast(`Created "${created.title}"`, 'success')
+        refreshDashboard()
         return created
       } catch (err) {
         handleApiAuthError(err)
         throw err
       }
     },
-    [showToast, handleApiAuthError]
+    [showToast, handleApiAuthError, refreshDashboard]
   )
 
   const updateTask = useCallback(
@@ -306,13 +310,14 @@ export function FocusFlowProvider({ children }) {
           prev.map((task) => (task.id === taskId ? updated : task))
         )
         showToast(`Updated "${updated.title}"`, 'success')
+        refreshDashboard()
         return updated
       } catch (err) {
         handleApiAuthError(err)
         throw err
       }
     },
-    [showToast, handleApiAuthError]
+    [showToast, handleApiAuthError, refreshDashboard]
   )
 
   const changeTaskStatus = useCallback(
@@ -323,35 +328,13 @@ export function FocusFlowProvider({ children }) {
         setTasks((prev) =>
           prev.map((task) => (task.id === taskId ? updated : task))
         )
-
-        setSchedule((prev) =>
-          prev.map((block) =>
-            block.taskId === taskId
-              ? {
-                  ...block,
-                  status:
-                    updated.status === 'Completed'
-                      ? 'Completed'
-                      : updated.status === 'In Progress'
-                        ? 'Active'
-                        : 'Upcoming',
-                  progress:
-                    updated.status === 'Completed'
-                      ? 100
-                      : updated.status === 'In Progress'
-                        ? Math.max(block.progress, 40)
-                        : 0,
-                }
-              : block
-          )
-        )
-
         showToast(
           updated.status === 'Completed'
             ? `Completed "${updated.title}"`
             : `Moved "${updated.title}" to ${updated.status}`,
           updated.status === 'Completed' ? 'success' : 'info'
         )
+        refreshDashboard()
         return updated
       } catch (err) {
         handleApiAuthError(err)
@@ -359,7 +342,7 @@ export function FocusFlowProvider({ children }) {
         throw err
       }
     },
-    [showToast, handleApiAuthError]
+    [showToast, handleApiAuthError, refreshDashboard]
   )
 
   const toggleTaskCompletion = useCallback(
@@ -367,21 +350,7 @@ export function FocusFlowProvider({ children }) {
       const target = tasks.find((t) => t.id === taskId)
       if (!target) return null
       const nextStatus = target.completed ? 'To Do' : 'Completed'
-      const updated = await changeTaskStatus(taskId, nextStatus)
-      setWeeklyData((prev) =>
-        prev.map((day) =>
-          day.isToday
-            ? {
-                ...day,
-                tasksCompleted: Math.max(
-                  0,
-                  day.tasksCompleted + (nextStatus === 'Completed' ? 1 : -1)
-                ),
-              }
-            : day
-        )
-      )
-      return updated
+      return changeTaskStatus(taskId, nextStatus)
     },
     [tasks, changeTaskStatus]
   )
@@ -392,7 +361,6 @@ export function FocusFlowProvider({ children }) {
       try {
         await taskApi.remove(taskId)
         setTasks((prev) => prev.filter((task) => task.id !== taskId))
-        setSchedule((prev) => prev.filter((block) => block.taskId !== taskId))
         if (activeFocusSession?.taskId === taskId) {
           setActiveFocusSession(null)
         }
@@ -400,12 +368,13 @@ export function FocusFlowProvider({ children }) {
           target ? `Deleted "${target.title}"` : 'Task deleted',
           'info'
         )
+        refreshDashboard()
       } catch (err) {
         handleApiAuthError(err)
         throw err
       }
     },
-    [tasks, activeFocusSession, showToast, handleApiAuthError]
+    [tasks, activeFocusSession, showToast, handleApiAuthError, refreshDashboard]
   )
 
   const addSubtask = useCallback(
@@ -478,43 +447,6 @@ export function FocusFlowProvider({ children }) {
     [handleApiAuthError]
   )
 
-  const toggleScheduleBlock = useCallback(
-    (blockId) => {
-      let linkedTaskId = null
-      let becomingCompleted = false
-      let blockTitle = ''
-
-      setSchedule((prev) =>
-        prev.map((block) => {
-          if (block.id !== blockId) return block
-          linkedTaskId = block.taskId
-          blockTitle = block.title
-          becomingCompleted = block.status !== 'Completed'
-          return {
-            ...block,
-            status: becomingCompleted ? 'Completed' : 'Active',
-            progress: becomingCompleted ? 100 : 50,
-          }
-        })
-      )
-
-      if (linkedTaskId) {
-        changeTaskStatus(
-          linkedTaskId,
-          becomingCompleted ? 'Completed' : 'In Progress'
-        ).catch(() => {})
-      } else if (blockTitle) {
-        showToast(
-          becomingCompleted
-            ? `Finished block "${blockTitle}"`
-            : `Resumed "${blockTitle}"`,
-          becomingCompleted ? 'success' : 'info'
-        )
-      }
-    },
-    [changeTaskStatus, showToast]
-  )
-
   const startFocusOnTask = useCallback(
     (task) => {
       if (!task) return
@@ -528,37 +460,6 @@ export function FocusFlowProvider({ children }) {
         isRunning: true,
       })
       setFocusModeActive(true)
-
-      setSchedule((prev) => {
-        const hasBlock = prev.some((item) => item.taskId === task.id)
-        if (hasBlock) {
-          return prev.map((item) =>
-            item.taskId === task.id
-              ? { ...item, status: 'Active', progress: Math.max(item.progress, 20) }
-              : item.status === 'Active'
-                ? { ...item, status: 'Upcoming' }
-                : item
-          )
-        }
-        return [
-          {
-            id: `sched-active-${Date.now()}`,
-            taskId: task.id,
-            startTime: 'Now',
-            endTime: `+${task.estimatedMinutes}m`,
-            durationLabel: `${task.estimatedMinutes}m`,
-            title: task.title,
-            subtitle: 'Active Focus Session',
-            priority: task.priority,
-            status: 'Active',
-            progress: 15,
-          },
-          ...prev.map((item) =>
-            item.status === 'Active' ? { ...item, status: 'Upcoming' } : item
-          ),
-        ]
-      })
-
       showToast(`Focus session started: ${task.title}`, 'success')
     },
     [showToast]
@@ -573,14 +474,13 @@ export function FocusFlowProvider({ children }) {
   const completeActiveFocusSession = useCallback(async () => {
     if (!activeFocusSession) return
     const { taskId, title } = activeFocusSession
-    setExtraFocusMinutes((prev) => prev + 25)
     try {
       await changeTaskStatus(taskId, 'Completed')
     } catch {
-      // Error already surfaced via toast
+      // Handled via toast
     }
     setActiveFocusSession(null)
-    showToast(`Completed focus sprint for "${title}" (+25m logged)`, 'success')
+    showToast(`Completed focus sprint for "${title}"`, 'success')
   }, [activeFocusSession, changeTaskStatus, showToast])
 
   const skipNextTaskRecommendation = useCallback(() => {
@@ -589,53 +489,23 @@ export function FocusFlowProvider({ children }) {
     setSkippedRecommendationIds((prev) => [...prev, skippedId])
   }, [nextTaskRecommendation])
 
-  const applyRecommendation = useCallback(
-    (recId) => {
-      const target = recommendations.find((r) => r.id === recId)
-      if (!target || target.applied) return
-
-      setRecommendations((prev) =>
-        prev.map((rec) => (rec.id === recId ? { ...rec, applied: true } : rec))
-      )
-
-      if (target.suggestedBlock) {
-        setSchedule((prev) => [
-          {
-            id: `sched-rec-${Date.now()}`,
-            taskId: null,
-            ...target.suggestedBlock,
-          },
-          ...prev,
-        ])
-      }
-
-      setExtraFocusMinutes((prev) => prev + 15)
-      showToast(`Applied AI recommendation: ${target.impactLabel}`, 'success')
-    },
-    [recommendations, showToast]
-  )
-
-  const dismissRecommendation = useCallback((recId) => {
-    setRecommendations((prev) =>
-      prev.map((rec) => (rec.id === recId ? { ...rec, dismissed: true } : rec))
-    )
+  const dismissAlert = useCallback((id) => {
+    setDismissedAlertIds((prev) => new Set([...prev, id]))
   }, [])
 
-  const restoreRecommendations = useCallback(() => {
-    setRecommendations((prev) =>
-      prev.map((rec) => ({ ...rec, dismissed: false }))
-    )
+  const restoreAlerts = useCallback(() => {
+    setDismissedAlertIds(new Set())
   }, [])
 
   const markNotificationRead = useCallback((id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, unread: false } : n))
-    )
+    setReadNotificationIds((prev) => new Set([...prev, id]))
   }, [])
 
   const markAllNotificationsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
-  }, [])
+    setReadNotificationIds(
+      new Set((visibleDashboard?.alerts || []).map((a) => a.id))
+    )
+  }, [visibleDashboard])
 
   const updateDailyFocusGoal = useCallback(
     async (hours) => {
@@ -660,13 +530,19 @@ export function FocusFlowProvider({ children }) {
     tasksLoading: isAuthenticated ? tasksLoading : false,
     tasksError: isAuthenticated ? tasksError : '',
     refreshTasks,
+    dashboardData: visibleDashboard,
+    dashboardLoading: isAuthenticated ? dashboardLoading : false,
+    dashboardError: isAuthenticated ? dashboardError : '',
+    refreshDashboard,
     aiStatus: isAuthenticated
       ? aiStatus
       : { loaded: false, available: false, provider: null, message: '' },
     requestAiSuggestions,
     schedule,
     weeklyData,
-    recommendations,
+    alerts,
+    dismissAlert,
+    restoreAlerts,
     notifications,
     searchQuery,
     setSearchQuery,
@@ -679,7 +555,6 @@ export function FocusFlowProvider({ children }) {
     toggleFocusSessionPause,
     completeActiveFocusSession,
     cancelFocusSession: () => setActiveFocusSession(null),
-    metrics,
     nextTaskRecommendation,
     skipNextTaskRecommendation,
     addTask,
@@ -690,10 +565,6 @@ export function FocusFlowProvider({ children }) {
     addSubtask,
     updateSubtask,
     deleteSubtask,
-    toggleScheduleBlock,
-    applyRecommendation,
-    dismissRecommendation,
-    restoreRecommendations,
     markNotificationRead,
     markAllNotificationsRead,
     updateDailyFocusGoal,

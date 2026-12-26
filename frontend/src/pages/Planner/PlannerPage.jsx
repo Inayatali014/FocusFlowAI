@@ -18,7 +18,7 @@ import {
 } from '../../utils/plannerDateUtils'
 
 export function PlannerPage() {
-  const { showToast, refreshTasks } = useFocusFlow()
+  const { showToast, refreshTasks, refreshDashboard } = useFocusFlow()
 
   const [viewMode, setViewMode] = useState('day')
   const [activeDate, setActiveDate] = useState(() => getTodayDateStr())
@@ -143,12 +143,14 @@ export function PlannerPage() {
       showToast('Time block added', 'success')
     }
     await loadSchedule()
+    refreshDashboard()
   }
 
   async function handleDeleteTimeBlock(blockId) {
     await plannerApi.deleteTimeBlock(blockId)
     showToast('Time block deleted', 'info')
     await loadSchedule()
+    refreshDashboard()
   }
 
   async function handleSaveScheduledTask(payload) {
@@ -165,13 +167,14 @@ export function PlannerPage() {
       })
       showToast('Task scheduled', 'success')
     }
-    await Promise.all([loadSchedule(), refreshTasks()])
+    await Promise.all([loadSchedule(), refreshTasks(), refreshDashboard()])
   }
 
   async function handleUnscheduleTask(blockId) {
     await plannerApi.removeScheduledTask(blockId)
     showToast('Task removed from schedule', 'info')
     await loadSchedule()
+    refreshDashboard()
   }
 
   async function handleSavePreferences(payload) {
@@ -179,6 +182,7 @@ export function PlannerPage() {
     setPreferences(data.preferences)
     showToast('Scheduling preferences saved', 'success')
     await loadSchedule()
+    refreshDashboard()
   }
 
   async function runAiAction(actionKey, fn) {
@@ -225,7 +229,7 @@ export function PlannerPage() {
             }`,
         appliedCount > 0 ? 'success' : 'info'
       )
-      await Promise.all([loadSchedule(), refreshTasks()])
+      await Promise.all([loadSchedule(), refreshTasks(), refreshDashboard()])
     } catch (err) {
       showToast(err?.message || 'Failed to apply AI proposal.', 'info')
     }

@@ -1,9 +1,9 @@
 import {
   AlertCircle,
+  BarChart3,
+  CalendarCheck2,
   CheckCircle2,
   ListTodo,
-  Timer,
-  TrendingUp,
 } from 'lucide-react'
 import { useFocusFlow } from '../../context/focusFlowStore'
 import { formatDuration } from '../../utils/dateUtils'
@@ -11,24 +11,32 @@ import { Card } from '../ui/Card'
 import { ProgressBar } from '../ui/ProgressBar'
 
 export function StatsGrid() {
-  const { metrics, user } = useFocusFlow()
+  const { dashboardData } = useFocusFlow()
+  const stats = dashboardData?.taskStats
+  const capacity = dashboardData?.capacity
 
   const statCards = [
     {
       id: 'active-tasks',
       label: 'Active Tasks',
-      value: String(metrics.activeTasks),
-      meta: `${metrics.totalTasks} total · ${metrics.inProgressTasks} in progress`,
+      value: stats ? String(stats.activeTasks) : '—',
+      meta: stats
+        ? `${stats.totalTasks} total · ${stats.inProgressTasks} in progress`
+        : 'Loading...',
       metaTone: 'text-[var(--ff-text-secondary)]',
       icon: ListTodo,
-      progress: metrics.completionRate,
+      progress: stats?.completionRate ?? null,
       progressColor: 'bg-[var(--ff-accent-primary)]',
     },
     {
       id: 'completed-tasks',
       label: 'Completed Tasks',
-      value: String(metrics.completedTasks),
-      meta: `${metrics.completionRate}% completion rate`,
+      value: stats ? String(stats.completedTasks) : '—',
+      meta: stats
+        ? stats.completionRate !== null
+          ? `${stats.completionRate}% weekly completion`
+          : 'No tasks this week yet'
+        : 'Loading...',
       metaTone: 'text-[var(--ff-success)]',
       icon: CheckCircle2,
       progress: null,
@@ -36,37 +44,63 @@ export function StatsGrid() {
     {
       id: 'overdue-tasks',
       label: 'Overdue Tasks',
-      value: String(metrics.overdueTasks),
-      meta:
-        metrics.overdueTasks > 0
-          ? `${metrics.highPriorityPending} high / urgent active`
-          : `${metrics.dueTodayTasks} due today`,
+      value: stats ? String(stats.overdueTasks) : '—',
+      meta: stats
+        ? stats.overdueTasks > 0
+          ? `${stats.highPriorityPending} high / urgent active`
+          : `${stats.dueTodayTasks} due today`
+        : 'Loading...',
       metaTone:
-        metrics.overdueTasks > 0
+        stats?.overdueTasks > 0
           ? 'text-[var(--ff-danger)]'
           : 'text-[var(--ff-text-secondary)]',
       icon: AlertCircle,
       progress: null,
     },
     {
-      id: 'focus-hours',
-      label: 'Focus Hours',
-      value: formatDuration(metrics.focusMinutesToday),
-      meta: `${metrics.focusProgressPercent}% of ${user.dailyFocusGoalHours}h goal`,
-      metaTone: 'text-[var(--ff-accent-secondary-text)]',
-      icon: Timer,
-      progress: metrics.focusProgressPercent,
+      id: 'ontime-rate',
+      label: 'On-Time Rate',
+      value:
+        stats?.onTimeCompletionRate !== null &&
+        stats?.onTimeCompletionRate !== undefined
+          ? `${stats.onTimeCompletionRate}%`
+          : '—',
+      meta: stats
+        ? stats.onTimeCompletionRate !== null
+          ? 'Dated tasks this week'
+          : 'Needs dated completions'
+        : 'Loading...',
+      metaTone:
+        stats?.onTimeCompletionRate === null
+          ? 'text-[var(--ff-text-muted)]'
+          : 'text-[var(--ff-accent-secondary-text)]',
+      icon: CalendarCheck2,
+      progress: stats?.onTimeCompletionRate ?? null,
       progressColor: 'bg-[var(--ff-accent-secondary)]',
     },
     {
-      id: 'productivity-score',
-      label: 'Productivity Score',
-      value: `${metrics.productivityScore}%`,
-      meta: `${metrics.scoreDelta} · 30d baseline`,
-      metaTone: 'text-[var(--ff-success)]',
-      icon: TrendingUp,
-      progress: metrics.productivityScore,
-      progressColor: 'bg-[var(--ff-success)]',
+      id: 'week-workload',
+      label: 'Week Workload',
+      value: capacity ? `${capacity.weekUtilizationPercent}%` : '—',
+      meta: capacity
+        ? `${formatDuration(capacity.weekWorkloadMinutes)} of ${formatDuration(capacity.weekAvailableMinutes)}`
+        : 'Loading...',
+      metaTone:
+        capacity?.weekRiskLevel === 'Overloaded'
+          ? 'text-[var(--ff-danger)]'
+          : capacity?.weekRiskLevel === 'High Workload'
+            ? 'text-[var(--ff-warning)]'
+            : 'text-[var(--ff-success)]',
+      icon: BarChart3,
+      progress: capacity
+        ? Math.min(100, capacity.weekUtilizationPercent)
+        : null,
+      progressColor:
+        capacity?.weekRiskLevel === 'Overloaded'
+          ? 'bg-[var(--ff-danger)]'
+          : capacity?.weekRiskLevel === 'High Workload'
+            ? 'bg-[var(--ff-warning)]'
+            : 'bg-[var(--ff-success)]',
     },
   ]
 

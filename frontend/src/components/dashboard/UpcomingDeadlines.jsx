@@ -10,71 +10,65 @@ import { Card } from '../ui/Card'
 
 export function UpcomingDeadlines() {
   const {
-    tasks,
-    tasksLoading,
+    dashboardData,
+    dashboardLoading,
     searchQuery,
     toggleTaskCompletion,
     setIsQuickAddOpen,
   } = useFocusFlow()
-  const [filter, setFilter] = useState('pending')
+  const [tab, setTab] = useState('upcoming')
 
-  const filteredTasks = useMemo(() => {
+  const displayedTasks = useMemo(() => {
+    const source =
+      tab === 'recent'
+        ? dashboardData?.recentlyCompleted || []
+        : dashboardData?.upcomingDeadlines || []
     const q = searchQuery.trim().toLowerCase()
-    const matched = tasks.filter((task) => {
-      if (filter === 'pending' && task.completed) return false
-      if (filter === 'completed' && !task.completed) return false
-      if (!q) return true
-      return (
-        task.title.toLowerCase().includes(q) ||
-        (task.category || '').toLowerCase().includes(q) ||
-        (task.priority || '').toLowerCase().includes(q)
-      )
-    })
-
-    // Show overdue & nearest deadlines first
-    return [...matched].sort((a, b) => {
-      if (filter !== 'completed') {
-        if (!a.dueDate && !b.dueDate) return 0
-        if (!a.dueDate) return 1
-        if (!b.dueDate) return -1
-        return a.dueDate.localeCompare(b.dueDate)
-      }
-      return 0
-    })
-  }, [tasks, searchQuery, filter])
-
-  const displayedTasks = filteredTasks.slice(0, 5)
+    const filtered = q
+      ? source.filter(
+          (t) =>
+            t.title.toLowerCase().includes(q) ||
+            (t.category || '').toLowerCase().includes(q) ||
+            (t.priority || '').toLowerCase().includes(q)
+        )
+      : source
+    return filtered.slice(0, 5)
+  }, [dashboardData, tab, searchQuery])
 
   return (
     <Card className="flex h-full flex-col p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h3 className="text-base font-semibold text-[var(--ff-text-primary)]">
-            Upcoming Deadlines
+            {tab === 'recent' ? 'Recently Completed' : 'Upcoming Deadlines'}
           </h3>
           <div
             className="inline-flex rounded-lg border border-[var(--ff-border)] bg-[var(--ff-bg-input)] p-0.5 text-[11px]"
             role="group"
-            aria-label="Filter deadlines"
+            aria-label="Filter task list"
           >
-            {[
-              { id: 'pending', label: 'Pending' },
-              { id: 'all', label: 'All' },
-              { id: 'completed', label: 'Done' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`rounded-md px-2 py-0.5 font-semibold transition ${
-                  filter === tab.id
-                    ? 'bg-[var(--ff-bg-card)] text-[var(--ff-text-primary)] shadow-sm'
-                    : 'text-[var(--ff-text-secondary)] hover:text-[var(--ff-text-primary)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => setTab('upcoming')}
+              className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                tab === 'upcoming'
+                  ? 'bg-[var(--ff-bg-card)] text-[var(--ff-text-primary)] shadow-sm'
+                  : 'text-[var(--ff-text-secondary)] hover:text-[var(--ff-text-primary)]'
+              }`}
+            >
+              Active
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('recent')}
+              className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                tab === 'recent'
+                  ? 'bg-[var(--ff-bg-card)] text-[var(--ff-text-primary)] shadow-sm'
+                  : 'text-[var(--ff-text-secondary)] hover:text-[var(--ff-text-primary)]'
+              }`}
+            >
+              Completed
+            </button>
           </div>
         </div>
 
@@ -86,7 +80,7 @@ export function UpcomingDeadlines() {
         </Link>
       </div>
 
-      {tasksLoading && tasks.length === 0 ? (
+      {dashboardLoading && !dashboardData ? (
         <div className="flex flex-1 items-center justify-center gap-2 py-10 text-xs text-[var(--ff-text-secondary)]">
           <Loader2 className="h-4 w-4 animate-spin text-[var(--ff-accent-primary)]" />
           <span>Loading tasks...</span>
@@ -97,24 +91,31 @@ export function UpcomingDeadlines() {
             icon={CheckCircle2}
             title={
               searchQuery
-                ? 'No matching deadlines'
-                : filter === 'pending'
-                  ? 'No pending deadlines'
-                  : 'No tasks in this view'
+                ? 'No matching tasks'
+                : tab === 'recent'
+                  ? 'No completed tasks yet'
+                  : 'No active tasks yet'
             }
             description={
               searchQuery
                 ? `No tasks match "${searchQuery}".`
-                : 'Add a new task or switch filter tabs to view completed items.'
+                : tab === 'recent'
+                  ? 'Completed tasks will appear here automatically.'
+                  : 'Create your first task to start tracking deadlines.'
             }
-            actionLabel={!searchQuery ? '+ Quick add task' : undefined}
-            onAction={!searchQuery ? () => setIsQuickAddOpen(true) : undefined}
+            actionLabel={!searchQuery && tab === 'upcoming' ? '+ Quick add task' : undefined}
+            onAction={
+              !searchQuery && tab === 'upcoming'
+                ? () => setIsQuickAddOpen(true)
+                : undefined
+            }
           />
         </div>
       ) : (
         <div className="space-y-2.5">
           {displayedTasks.map((task) => {
-            const dueMeta = getDueMeta(task.dueDate, task.completed)
+            const isCompleted = task.completed || task.status === 'Completed'
+            const dueMeta = getDueMeta(task.dueDate, isCompleted)
             return (
               <div
                 key={task.id}
@@ -125,10 +126,10 @@ export function UpcomingDeadlines() {
                     type="button"
                     onClick={() => toggleTaskCompletion(task.id)}
                     aria-label={`Mark "${task.title}" as ${
-                      task.completed ? 'incomplete' : 'complete'
+                      isCompleted ? 'incomplete' : 'complete'
                     }`}
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
-                      task.completed
+                      isCompleted
                         ? 'border-[var(--ff-success)] bg-[var(--ff-success-soft)] text-[var(--ff-success)]'
                         : 'border-[var(--ff-border)] bg-[var(--ff-bg-card)] text-transparent hover:border-[var(--ff-accent-primary)]'
                     }`}
@@ -139,7 +140,7 @@ export function UpcomingDeadlines() {
                   <div className="min-w-0">
                     <p
                       className={`truncate text-sm font-semibold ${
-                        task.completed
+                        isCompleted
                           ? 'text-[var(--ff-text-secondary)] line-through'
                           : 'text-[var(--ff-text-primary)]'
                       }`}

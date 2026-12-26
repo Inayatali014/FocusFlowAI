@@ -1,3 +1,4 @@
+import { BarChart3 } from 'lucide-react'
 import { useState } from 'react'
 import {
   Bar,
@@ -11,6 +12,7 @@ import {
 } from 'recharts'
 import { useFocusFlow } from '../../context/focusFlowStore'
 import { useTheme } from '../../context/themeStore'
+import { EmptyState } from '../common/EmptyState'
 import { Card } from '../ui/Card'
 
 function CustomTooltip({ active, payload, label, mode }) {
@@ -20,14 +22,14 @@ function CustomTooltip({ active, payload, label, mode }) {
   return (
     <div className="ff-popover rounded-xl px-3.5 py-2.5 text-xs">
       <p className="mb-1.5 font-semibold text-[var(--ff-text-primary)]">
-        {label} {row?.isToday ? '· Today' : ''}
+        {row?.label || label} {row?.isToday ? '· Today' : ''}
       </p>
       {mode === 'hours' ? (
         <div className="space-y-1 text-[11px]">
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-[var(--ff-text-secondary)]">
               <span className="h-2 w-2 rounded-full bg-[var(--ff-chart-focus)]" />
-              Deep Focus
+              Scheduled Focus
             </span>
             <span className="font-semibold tabular-nums text-[var(--ff-text-primary)]">
               {row.deepFocus}h
@@ -42,12 +44,6 @@ function CustomTooltip({ active, payload, label, mode }) {
               {row.meetings}h
             </span>
           </div>
-          <div className="mt-1 flex items-center justify-between gap-4 border-t border-[var(--ff-border-soft)] pt-1">
-            <span className="text-[var(--ff-text-secondary)]">Total</span>
-            <span className="font-semibold tabular-nums text-[var(--ff-accent-secondary-text)]">
-              {(row.deepFocus + row.meetings).toFixed(1)}h
-            </span>
-          </div>
         </div>
       ) : (
         <div className="space-y-1 text-[11px]">
@@ -57,7 +53,7 @@ function CustomTooltip({ active, payload, label, mode }) {
               Completed
             </span>
             <span className="font-semibold tabular-nums text-[var(--ff-text-primary)]">
-              {row.tasksCompleted} tasks
+              {row.tasksCompleted}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
@@ -66,7 +62,7 @@ function CustomTooltip({ active, payload, label, mode }) {
               Planned
             </span>
             <span className="font-semibold tabular-nums text-[var(--ff-text-primary)]">
-              {row.tasksPlanned} tasks
+              {row.tasksPlanned}
             </span>
           </div>
         </div>
@@ -103,8 +99,10 @@ export function WeeklyProductivityChart() {
   const { isDark } = useTheme()
   const [chartMode, setChartMode] = useState('hours')
 
-  const todayRow = weeklyData.find((d) => d.isToday) || weeklyData[4]
-  const todayTotalHours = (todayRow.deepFocus + todayRow.meetings).toFixed(1)
+  const todayRow = weeklyData.find((d) => d.isToday) || null
+  const hasHours = weeklyData.some((d) => d.deepFocus > 0 || d.meetings > 0)
+  const hasTasks = weeklyData.some((d) => d.tasksPlanned > 0 || d.tasksCompleted > 0)
+  const hasChartData = chartMode === 'hours' ? hasHours : hasTasks
 
   const palette = isDark
     ? {
@@ -115,7 +113,6 @@ export function WeeklyProductivityChart() {
         focusToday: '#9279FF',
         focusWeekend: 'rgba(121, 91, 255, 0.42)',
         meetings: '#37B9E9',
-        meetingsWeekend: 'rgba(55, 185, 233, 0.45)',
         todayRing: '#37B9E9',
         planned: 'rgba(121, 91, 255, 0.45)',
         completed: '#27C990',
@@ -129,12 +126,17 @@ export function WeeklyProductivityChart() {
         focusToday: '#6140EE',
         focusWeekend: 'rgba(121, 91, 255, 0.36)',
         meetings: '#159BC8',
-        meetingsWeekend: 'rgba(21, 155, 200, 0.38)',
         todayRing: '#159BC8',
         planned: 'rgba(121, 91, 255, 0.36)',
         completed: '#159D70',
         barGapStroke: '#FFFFFF',
       }
+
+  const todayBadge = todayRow
+    ? chartMode === 'hours'
+      ? `${(todayRow.deepFocus + todayRow.meetings).toFixed(1)}h`
+      : `${todayRow.tasksCompleted}/${todayRow.tasksPlanned}`
+    : '0h'
 
   return (
     <Card className="flex h-full flex-col justify-between p-5 sm:p-6">
@@ -143,13 +145,14 @@ export function WeeklyProductivityChart() {
           <h3 className="text-base font-semibold text-[var(--ff-text-primary)]">
             Weekly Activity
           </h3>
-          <span className="rounded-md bg-[var(--ff-accent-secondary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ff-accent-secondary-text)]">
-            Today: {chartMode === 'hours' ? `${todayTotalHours}h` : `${todayRow.tasksCompleted}/${todayRow.tasksPlanned}`}
-          </span>
+          {todayRow && (
+            <span className="rounded-md bg-[var(--ff-accent-secondary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ff-accent-secondary-text)]">
+              Today: {todayBadge}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Compact Legend */}
           <div className="flex items-center gap-3 text-[11px] font-medium text-[var(--ff-text-secondary)]">
             {chartMode === 'hours' ? (
               <>
@@ -158,7 +161,7 @@ export function WeeklyProductivityChart() {
                     className="h-2 w-2 rounded-full"
                     style={{ backgroundColor: palette.focus }}
                   />
-                  Deep Focus
+                  Focus
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
@@ -188,7 +191,6 @@ export function WeeklyProductivityChart() {
             )}
           </div>
 
-          {/* View Toggle */}
           <div
             className="inline-flex rounded-xl border border-[var(--ff-border)] bg-[var(--ff-bg-input)] p-0.5"
             role="group"
@@ -203,7 +205,7 @@ export function WeeklyProductivityChart() {
                   : 'text-[var(--ff-text-secondary)] hover:text-[var(--ff-text-primary)]'
               }`}
             >
-              Focus Hours
+              Scheduled Hours
             </button>
             <button
               type="button"
@@ -220,55 +222,68 @@ export function WeeklyProductivityChart() {
         </div>
       </div>
 
-      <div className="h-[255px] w-full min-w-0 sm:h-[275px]">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartMode === 'hours' ? (
-            <BarChart
-              data={weeklyData}
-              margin={{ top: 10, right: 8, left: 0, bottom: 4 }}
-              barSize={28}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-                stroke={palette.grid}
-              />
-              <XAxis
-                dataKey="day"
-                axisLine={false}
-                tickLine={false}
-                interval={0}
-                tick={<WeekdayTick weeklyData={weeklyData} isDark={isDark} />}
-              />
-              <YAxis
-                width={42}
-                axisLine={false}
-                tickLine={false}
-                domain={[0, 8]}
-                ticks={[0, 2, 4, 6, 8]}
-                tick={{ fill: palette.tick, fontSize: 11 }}
-                tickFormatter={(val) => `${val}h`}
-              />
-              <Tooltip
-                cursor={{ fill: palette.cursor, radius: 8 }}
-                content={<CustomTooltip mode="hours" />}
-              />
-              <Bar
-                dataKey="deepFocus"
-                stackId="activity"
-                radius={[4, 4, 6, 6]}
-                strokeWidth={1.5}
-                isAnimationActive={false}
+      {!hasChartData ? (
+        <div className="flex flex-1 items-center justify-center py-6">
+          <EmptyState
+            icon={BarChart3}
+            title={
+              chartMode === 'hours'
+                ? 'No scheduled blocks this week'
+                : 'No task activity this week'
+            }
+            description={
+              chartMode === 'hours'
+                ? 'Schedule tasks or meetings in Smart Planner to visualize your weekly hours.'
+                : 'Complete or schedule tasks to track weekly task trends.'
+            }
+          />
+        </div>
+      ) : (
+        <div className="h-[255px] w-full min-w-0 sm:h-[275px]">
+          <ResponsiveContainer width="100%" height="100%">
+            {chartMode === 'hours' ? (
+              <BarChart
+                data={weeklyData}
+                margin={{ top: 10, right: 8, left: 0, bottom: 4 }}
+                barSize={28}
               >
-                {weeklyData.map((entry) => {
-                  const isWeekend = entry.day === 'Sat' || entry.day === 'Sun'
-                  return (
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke={palette.grid}
+                />
+                <XAxis
+                  dataKey="day"
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  tick={<WeekdayTick weeklyData={weeklyData} isDark={isDark} />}
+                />
+                <YAxis
+                  width={42}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: palette.tick, fontSize: 11 }}
+                  tickFormatter={(val) => `${val}h`}
+                />
+                <Tooltip
+                  cursor={{ fill: palette.cursor, radius: 8 }}
+                  content={<CustomTooltip mode="hours" />}
+                />
+                <Bar
+                  dataKey="deepFocus"
+                  stackId="activity"
+                  radius={[4, 4, 6, 6]}
+                  strokeWidth={1.5}
+                  isAnimationActive={false}
+                >
+                  {weeklyData.map((entry) => (
                     <Cell
-                      key={`focus-${entry.day}`}
+                      key={`focus-${entry.date}`}
                       fill={
                         entry.isToday
                           ? palette.focusToday
-                          : isWeekend
+                          : !entry.isWorkingDay
                             ? palette.focusWeekend
                             : palette.focus
                       }
@@ -278,90 +293,67 @@ export function WeeklyProductivityChart() {
                           : palette.barGapStroke
                       }
                     />
-                  )
-                })}
-              </Bar>
-              <Bar
-                dataKey="meetings"
-                stackId="activity"
-                radius={[6, 6, 2, 2]}
-                strokeWidth={1.5}
-                isAnimationActive={false}
+                  ))}
+                </Bar>
+                <Bar
+                  dataKey="meetings"
+                  stackId="activity"
+                  fill={palette.meetings}
+                  radius={[6, 6, 2, 2]}
+                  stroke={palette.barGapStroke}
+                  strokeWidth={1.5}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            ) : (
+              <BarChart
+                data={weeklyData}
+                margin={{ top: 10, right: 8, left: 0, bottom: 4 }}
+                barGap={5}
+                barSize={15}
               >
-                {weeklyData.map((entry) => {
-                  const isWeekend = entry.day === 'Sat' || entry.day === 'Sun'
-                  return (
-                    <Cell
-                      key={`meetings-${entry.day}`}
-                      fill={
-                        isWeekend ? palette.meetingsWeekend : palette.meetings
-                      }
-                      stroke={
-                        entry.isToday && entry.meetings > 0
-                          ? palette.todayRing
-                          : palette.barGapStroke
-                      }
-                    />
-                  )
-                })}
-              </Bar>
-            </BarChart>
-          ) : (
-            <BarChart
-              data={weeklyData}
-              margin={{ top: 10, right: 8, left: 0, bottom: 4 }}
-              barGap={5}
-              barSize={15}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-                stroke={palette.grid}
-              />
-              <XAxis
-                dataKey="day"
-                axisLine={false}
-                tickLine={false}
-                interval={0}
-                tick={<WeekdayTick weeklyData={weeklyData} isDark={isDark} />}
-              />
-              <YAxis
-                width={34}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                tick={{ fill: palette.tick, fontSize: 11 }}
-              />
-              <Tooltip
-                cursor={{ fill: palette.cursor, radius: 8 }}
-                content={<CustomTooltip mode="tasks" />}
-              />
-              <Bar
-                dataKey="tasksPlanned"
-                name="Planned"
-                fill={palette.planned}
-                radius={[6, 6, 0, 0]}
-                isAnimationActive={false}
-              />
-              <Bar
-                dataKey="tasksCompleted"
-                name="Completed"
-                radius={[6, 6, 0, 0]}
-                isAnimationActive={false}
-              >
-                {weeklyData.map((entry) => (
-                  <Cell
-                    key={`completed-${entry.day}`}
-                    fill={palette.completed}
-                    stroke={entry.isToday ? palette.todayRing : 'none'}
-                    strokeWidth={entry.isToday ? 1.5 : 0}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          )}
-        </ResponsiveContainer>
-      </div>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke={palette.grid}
+                />
+                <XAxis
+                  dataKey="day"
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  tick={<WeekdayTick weeklyData={weeklyData} isDark={isDark} />}
+                />
+                <YAxis
+                  width={34}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                  tick={{ fill: palette.tick, fontSize: 11 }}
+                />
+                <Tooltip
+                  cursor={{ fill: palette.cursor, radius: 8 }}
+                  content={<CustomTooltip mode="tasks" />}
+                />
+                <Bar
+                  dataKey="tasksPlanned"
+                  name="Planned"
+                  fill={palette.planned}
+                  radius={[6, 6, 0, 0]}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="tasksCompleted"
+                  name="Completed"
+                  fill={palette.completed}
+                  radius={[6, 6, 0, 0]}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+      )}
     </Card>
   )
 }

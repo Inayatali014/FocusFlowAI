@@ -302,3 +302,26 @@ export const insightsApi = {
     })
   },
 }
+
+export const workloadApi = {
+  getOverview(params = {}) {
+    return apiRequest(`/workload${buildQueryString(params)}`, {
+      method: 'GET',
+    })
+  },
+  getAiStatus() {
+    return apiRequest('/workload/ai/status', { method: 'GET' })
+  },
+  generateAiInsights(payload = {}) {
+    return apiRequest('/workload/ai/insights', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+}
+
+export const dashboardApi = {
+  getOverview() {
+    return apiRequest('/dashboard', { method: 'GET' })
+  },
+}

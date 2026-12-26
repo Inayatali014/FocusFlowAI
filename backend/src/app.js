@@ -5,10 +5,12 @@ import mongoose from 'mongoose'
 import { env } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js'
 import authRoutes from './routes/authRoutes.js'
+import dashboardRoutes from './routes/dashboardRoutes.js'
 import insightsRoutes from './routes/insightsRoutes.js'
 import plannerRoutes from './routes/plannerRoutes.js'
 import taskRoutes from './routes/taskRoutes.js'
 import userRoutes from './routes/userRoutes.js'
+import workloadRoutes from './routes/workloadRoutes.js'
 
 export function createApp() {
   const app = express()
@@ -51,6 +53,8 @@ export function createApp() {
   app.use('/api/tasks', taskRoutes)
   app.use('/api/planner', plannerRoutes)
   app.use('/api/insights', insightsRoutes)
+  app.use('/api/workload', workloadRoutes)
+  app.use('/api/dashboard', dashboardRoutes)
 
   app.use(notFoundHandler)
   app.use(errorHandler)
