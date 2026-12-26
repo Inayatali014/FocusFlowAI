@@ -19,6 +19,8 @@ export function toSafeUser(userDoc) {
   if (!userDoc) return null
   const doc = typeof userDoc.toObject === 'function' ? userDoc.toObject() : userDoc
   const goalMinutes = doc.dailyFocusGoalMinutes ?? 300
+  const dailyTaskGoal = doc.dailyTaskGoal ?? 3
+  const weeklyTaskGoal = doc.weeklyTaskGoal ?? 10
   const start = doc.peakWindowStart || '09:00'
   const end = doc.peakWindowEnd || '11:30'
 
@@ -32,6 +34,8 @@ export function toSafeUser(userDoc) {
     initials: computeInitials(doc.fullName),
     dailyFocusGoalMinutes: goalMinutes,
     dailyFocusGoalHours: Number((goalMinutes / 60).toFixed(1)),
+    dailyTaskGoal,
+    weeklyTaskGoal,
     peakWindowStart: start,
     peakWindowEnd: end,
     peakWindow: `${formatClock24To12(start)} – ${formatClock24To12(end)}`,

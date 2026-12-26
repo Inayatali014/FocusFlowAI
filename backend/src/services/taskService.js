@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { ScheduleBlock } from '../models/ScheduleBlock.js'
 import {
   TASK_CATEGORIES,
   TASK_PRIORITIES,
@@ -386,6 +387,25 @@ export async function updateTask(userId, taskId, payload = {}) {
   }
 
   await task.save()
+
+  // Keep any linked Smart Planner ScheduleBlock in sync with task changes
+  const blockSync = {
+    title: task.title,
+    description: task.description || '',
+  }
+  if (payload.status !== undefined) {
+    blockSync.status =
+      task.status === 'Completed'
+        ? 'Completed'
+        : task.status === 'In Progress'
+          ? 'Active'
+          : 'Scheduled'
+  }
+  await ScheduleBlock.updateMany(
+    { userId, itemType: 'task', taskId: task._id },
+    { $set: blockSync }
+  )
+
   return toSafeTask(task)
 }
 
@@ -400,6 +420,8 @@ export async function deleteTask(userId, taskId) {
   if (!deleted) {
     throw new AppError('Task not found.', 404)
   }
+  // Prevent orphaned scheduled entries in Smart Planner / Dashboard / Workload
+  await ScheduleBlock.deleteMany({ userId, taskId: deleted._id })
   return { id: String(deleted._id) }
 }
 

@@ -1,13 +1,15 @@
+import { Task } from '../models/index.js'
 import { AppError } from '../utils/AppError.js'
 import { generateGeminiJson, getGeminiStatus } from './geminiClient.js'
 import { getProductivityInsights } from './insightsService.js'
 
 const SYSTEM_INSTRUCTION = [
   'You are FocusFlow AI Productivity Intelligence Analyst.',
-  'Analyze strictly the factual productivity metrics provided by the backend.',
-  'NEVER invent, extrapolate, or alter any numerical statistics.',
+  'Analyze strictly the factual productivity metrics and task examples provided by the backend.',
+  'NEVER invent, extrapolate, or alter any numerical statistics or task titles.',
+  'Name specific overdue or upcoming tasks when provided rather than speaking generically.',
   'If a metric is null or hasData is false, treat it as unavailable—never fabricate a value.',
-  'Keep observations grounded, concise, calm, and practical.',
+  'Keep observations direct, concise, calm, and practical—no filler intros or generic motivation.',
   'Return strictly valid JSON with no markdown code fences or prose outside the JSON.',
 ].join(' ')
 
@@ -19,9 +21,10 @@ function sanitizeStringArray(arr, maxItems = 4, maxLen = 200) {
     .slice(0, maxItems)
 }
 
-function buildInsightsPrompt(analytics) {
+function buildInsightsPrompt(analytics, taskExamples) {
   const payload = {
     period: analytics.range.label,
+    todayDate: analytics.range.todayStr,
     dayCount: analytics.range.dayCount,
     overview: analytics.overview,
     comparisonToPreviousPeriod: analytics.comparison,
@@ -40,6 +43,14 @@ function buildInsightsPrompt(analytics) {
       totalTrackedMinutes: analytics.focusAnalysis.totalTrackedMinutes,
     },
     categoryBreakdown: analytics.categoryBreakdown.slice(0, 5),
+    trendBuckets: (analytics.trends?.buckets || []).slice(-14).map((b) => ({
+      label: b.label,
+      completed: b.completed,
+      pending: b.pending,
+      planned: b.planned,
+      completedPlanned: b.completedPlanned,
+    })),
+    taskExamples,
   }
 
   return [
@@ -131,10 +142,40 @@ export async function generateAiProductivityInsights(userId, query = {}) {
     }
   }
 
+  const activeTasks = await Task.find({
+    userId,
+    status: { $ne: 'Completed' },
+    dueAt: { $ne: null },
+  })
+    .select('title priority dueAt category')
+    .sort({ dueAt: 1 })
+    .limit(12)
+    .lean()
+
+  const todayStr = analytics.range.todayStr
+  const taskExamples = {
+    overdueTasks: activeTasks
+      .filter((t) => new Date(t.dueAt).toISOString().slice(0, 10) < todayStr)
+      .slice(0, 5)
+      .map((t) => ({
+        title: t.title,
+        priority: t.priority,
+        dueDate: new Date(t.dueAt).toISOString().slice(0, 10),
+      })),
+    upcomingTasks: activeTasks
+      .filter((t) => new Date(t.dueAt).toISOString().slice(0, 10) >= todayStr)
+      .slice(0, 5)
+      .map((t) => ({
+        title: t.title,
+        priority: t.priority,
+        dueDate: new Date(t.dueAt).toISOString().slice(0, 10),
+      })),
+  }
+
   const result = await generateGeminiJson({
     systemInstruction: SYSTEM_INSTRUCTION,
-    prompt: buildInsightsPrompt(analytics),
-    temperature: 0.25,
+    prompt: buildInsightsPrompt(analytics, taskExamples),
+    temperature: 0.2,
   })
 
   return {

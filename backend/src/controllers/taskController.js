@@ -130,7 +130,7 @@ export function getAiStatus(_req, res) {
 
 export async function suggestTaskAttributes(req, res, next) {
   try {
-    const result = await generateTaskSuggestions(req.body || {})
+    const result = await generateTaskSuggestions(req.body || {}, req.userId)
     return res.status(200).json(result)
   } catch (error) {
     return next(error)

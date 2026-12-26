@@ -1,4 +1,5 @@
 export { AiRecommendation } from './AiRecommendation.js'
+export { CoachConversation } from './CoachConversation.js'
 export { FocusSession } from './FocusSession.js'
 export { Notification } from './Notification.js'
 export { ScheduleBlock } from './ScheduleBlock.js'

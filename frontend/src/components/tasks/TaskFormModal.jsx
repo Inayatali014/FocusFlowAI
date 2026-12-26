@@ -103,7 +103,46 @@ function TaskFormBody({
     setAiSuggestions((prev) => {
       if (!prev) return null
       const next = { ...prev, [field]: null }
-      if (!next.category && !next.priority && !next.estimatedMinutes) {
+      if (
+        !next.category &&
+        !next.priority &&
+        !next.estimatedMinutes &&
+        (!next.suggestedSubtasks || next.suggestedSubtasks.length === 0)
+      ) {
+        return null
+      }
+      return next
+    })
+  }
+
+  function applySuggestedSubtask(subtaskTitle) {
+    if (!subtaskTitle) return
+    setSubtasks((prev) => {
+      if (prev.length >= 20) return prev
+      if (prev.some((s) => s.title.toLowerCase() === subtaskTitle.toLowerCase())) {
+        return prev
+      }
+      return [
+        ...prev,
+        {
+          tempId: `${Date.now()}-${Math.random()}`,
+          title: subtaskTitle,
+          completed: false,
+        },
+      ]
+    })
+    setAiSuggestions((prev) => {
+      if (!prev) return null
+      const remaining = (prev.suggestedSubtasks || []).filter(
+        (s) => s !== subtaskTitle
+      )
+      const next = { ...prev, suggestedSubtasks: remaining }
+      if (
+        !next.category &&
+        !next.priority &&
+        !next.estimatedMinutes &&
+        remaining.length === 0
+      ) {
         return null
       }
       return next
@@ -116,6 +155,23 @@ function TaskFormBody({
     if (aiSuggestions.priority) setPriority(aiSuggestions.priority)
     if (aiSuggestions.estimatedMinutes) {
       setEstimatedMinutes(String(aiSuggestions.estimatedMinutes))
+    }
+    if (
+      mode === 'create' &&
+      Array.isArray(aiSuggestions.suggestedSubtasks) &&
+      aiSuggestions.suggestedSubtasks.length > 0
+    ) {
+      setSubtasks((prev) => {
+        const existing = new Set(prev.map((s) => s.title.toLowerCase()))
+        const additions = aiSuggestions.suggestedSubtasks
+          .filter((titleText) => !existing.has(titleText.toLowerCase()))
+          .map((titleText) => ({
+            tempId: `${Date.now()}-${Math.random()}`,
+            title: titleText,
+            completed: false,
+          }))
+        return [...prev, ...additions].slice(0, 20)
+      })
     }
     setAiSuggestions(null)
     setAiFeedback({ tone: 'success', text: 'Applied AI suggestions to form.' })
@@ -314,11 +370,7 @@ function TaskFormBody({
           </label>
           <select
             id="task-form-duration"
-            value={
-              DURATION_PRESETS.some((p) => String(p.value) === estimatedMinutes)
-                ? estimatedMinutes
-                : '45'
-            }
+            value={estimatedMinutes}
             onChange={(e) => setEstimatedMinutes(e.target.value)}
             className="ff-input px-3 py-2 text-xs"
           >
@@ -327,6 +379,13 @@ function TaskFormBody({
                 {preset.label}
               </option>
             ))}
+            {!DURATION_PRESETS.some(
+              (p) => String(p.value) === String(estimatedMinutes)
+            ) && (
+              <option value={String(estimatedMinutes)}>
+                {formatDuration(Number(estimatedMinutes))} (custom)
+              </option>
+            )}
           </select>
         </div>
       </div>
@@ -434,6 +493,28 @@ function TaskFormBody({
                 </button>
               )}
             </div>
+            {mode === 'create' &&
+              Array.isArray(aiSuggestions.suggestedSubtasks) &&
+              aiSuggestions.suggestedSubtasks.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ff-text-muted)]">
+                    Suggested subtasks
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {aiSuggestions.suggestedSubtasks.map((subTitle) => (
+                      <button
+                        key={subTitle}
+                        type="button"
+                        onClick={() => applySuggestedSubtask(subTitle)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-bg-card)] px-2.5 py-1 text-[11px] font-medium text-[var(--ff-text-primary)] hover:border-[var(--ff-accent-primary-border)]"
+                      >
+                        <Plus className="h-3 w-3 text-[var(--ff-accent-secondary-text)]" />
+                        {subTitle}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="button"

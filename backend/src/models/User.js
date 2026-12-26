@@ -34,6 +34,18 @@ const userSchema = new mongoose.Schema(
       min: [60, 'Daily focus goal must be at least 60 minutes'],
       max: [720, 'Daily focus goal cannot exceed 720 minutes'],
     },
+    dailyTaskGoal: {
+      type: Number,
+      default: 3,
+      min: [1, 'Daily task goal must be at least 1'],
+      max: [30, 'Daily task goal cannot exceed 30'],
+    },
+    weeklyTaskGoal: {
+      type: Number,
+      default: 10,
+      min: [1, 'Weekly task goal must be at least 1'],
+      max: [150, 'Weekly task goal cannot exceed 150'],
+    },
     peakWindowStart: {
       type: String,
       default: '09:00',

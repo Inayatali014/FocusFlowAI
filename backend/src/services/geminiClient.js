@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai'
 import { getAiCredentials } from '../config/env.js'
 import { AppError } from '../utils/AppError.js'
 
-const DEFAULT_TIMEOUT_MS = 20000
+const DEFAULT_TIMEOUT_MS = 30000
 
 let cachedKey = null
 let cachedClient = null

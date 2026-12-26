@@ -5,8 +5,10 @@ import { getWorkloadIntelligence } from './workloadService.js'
 const SYSTEM_INSTRUCTION = [
   'You are FocusFlow AI Workload Intelligence Analyst.',
   'Interpret ONLY the factual workload, capacity, utilization, and risk data calculated by the backend.',
-  'NEVER invent, recalculate, or contradict any numerical values.',
+  'NEVER invent, recalculate, or contradict any numerical values or task titles.',
+  'When suggesting redistribution, reference exact overloaded days, exact task names, and exact lighter days with their real remainingCapacityMinutes from lightDays.',
   'Treat all recommendations as advisory suggestions requiring user approval before changing any task or schedule.',
+  'Keep tone direct, concise, and practical—no filler or generic advice.',
   'Respond strictly with valid JSON and no markdown fences or extra prose.',
 ].join(' ')
 
@@ -19,7 +21,23 @@ function sanitizeList(arr, max = 4, maxLen = 220) {
 }
 
 function buildWorkloadPrompt(workload) {
+  const lightDays = [...workload.daily, ...(workload.forecast?.days || [])]
+    .filter(
+      (d) =>
+        d.isWorkingDay &&
+        d.date >= workload.todayStr &&
+        d.remainingCapacityMinutes >= 60
+    )
+    .slice(0, 5)
+    .map((d) => ({
+      date: d.date,
+      label: d.label,
+      remainingCapacityMinutes: d.remainingCapacityMinutes,
+      utilizationPercent: d.utilizationPercent,
+    }))
+
   const payload = {
+    todayDate: workload.todayStr,
     preferences: {
       workingDays: workload.preferences.workingDays,
       workStartTime: workload.preferences.workStartTime,
@@ -37,17 +55,27 @@ function buildWorkloadPrompt(workload) {
       utilizationPercent: d.utilizationPercent,
       riskLevel: d.riskLevel,
       highPriorityCount: d.highPriorityCount,
+      reasons: d.reasons,
     })),
     forecastNextWeek: {
       riskLevel: workload.forecast.riskLevel,
       utilizationPercent: workload.forecast.utilizationPercent,
       overloadedDaysCount: workload.forecast.overloadedDaysCount,
+      days: (workload.forecast.days || []).map((d) => ({
+        date: d.date,
+        label: d.label,
+        utilizationPercent: d.utilizationPercent,
+        remainingCapacityMinutes: d.remainingCapacityMinutes,
+        riskLevel: d.riskLevel,
+      })),
     },
+    lightDays,
     byCategory: workload.byCategory,
     atRiskTasks: workload.atRiskTasks.slice(0, 8).map((t) => ({
       title: t.title,
       priority: t.priority,
       dueDate: t.dueDate,
+      scheduledDate: t.scheduledDate,
       estimatedMinutes: t.estimatedMinutes,
       riskLevel: t.riskLevel,
       reasons: t.reasons,

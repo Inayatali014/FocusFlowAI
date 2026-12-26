@@ -325,3 +325,54 @@ export const dashboardApi = {
     return apiRequest('/dashboard', { method: 'GET' })
   },
 }
+
+export const coachApi = {
+  getOverview() {
+    return apiRequest('/coach/overview', { method: 'GET' })
+  },
+  updateGoals(payload) {
+    return apiRequest('/coach/goals', {
+      method: 'PATCH',
+      body: payload,
+    })
+  },
+  listConversations() {
+    return apiRequest('/coach/conversations', { method: 'GET' })
+  },
+  createConversation(title) {
+    return apiRequest('/coach/conversations', {
+      method: 'POST',
+      body: title ? { title } : {},
+    })
+  },
+  getConversation(conversationId) {
+    return apiRequest(
+      `/coach/conversations/${encodeURIComponent(conversationId)}`,
+      { method: 'GET' }
+    )
+  },
+  deleteConversation(conversationId) {
+    return apiRequest(
+      `/coach/conversations/${encodeURIComponent(conversationId)}`,
+      { method: 'DELETE' }
+    )
+  },
+  sendMessage(payload) {
+    return apiRequest('/coach/chat', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  evaluateWhatIf(payload) {
+    return apiRequest('/coach/what-if', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+  applyAction(payload) {
+    return apiRequest('/coach/actions/apply', {
+      method: 'POST',
+      body: payload,
+    })
+  },
+}

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import { ScheduleBlock, Task } from '../models/index.js'
+import { ScheduleBlock, SchedulingPreference, Task, User } from '../models/index.js'
 import { AppError } from '../utils/AppError.js'
 import { generateGeminiJson, getGeminiStatus } from './geminiClient.js'
 import {
@@ -34,9 +34,24 @@ function ensureGeminiAvailable() {
   return status
 }
 
+async function getUserPlanningMeta(userId) {
+  const [pref, user] = await Promise.all([
+    SchedulingPreference.findOne({ userId }).select('timezone').lean(),
+    User.findById(userId).select('peakWindowStart peakWindowEnd').lean(),
+  ])
+  const timezone = pref?.timezone || 'UTC'
+  const todayStr = getTodayDateStr(timezone)
+  const peakWindow =
+    user?.peakWindowStart && user?.peakWindowEnd
+      ? `${user.peakWindowStart}–${user.peakWindowEnd}`
+      : '09:00–11:30'
+  return { timezone, todayStr, peakWindow }
+}
+
 /**
  * Validates every AI-generated scheduling action against real user-owned tasks,
- * non-completed state, valid time ranges, working hours, and overlap constraints.
+ * non-completed state, already-scheduled state, valid time ranges, working hours,
+ * and overlap constraints.
  */
 function validateProposal({ rawData, proposalType, ctx, allowedDates, allowMultiplePerTask = false }) {
   if (!rawData || typeof rawData !== 'object') {
@@ -79,6 +94,18 @@ function validateProposal({ rawData, proposalType, ctx, allowedDates, allowMulti
 
     const scheduleId = raw.scheduleId ? String(raw.scheduleId) : null
     const existingEntry = scheduleId ? existingById.get(scheduleId) : null
+
+    if (
+      !existingEntry &&
+      raw.action !== 'reschedule' &&
+      (proposalType === 'daily_plan' || proposalType === 'weekly_plan') &&
+      ctx.scheduledTaskIds?.has(taskId)
+    ) {
+      rejectedWarnings.push(
+        `Skipped "${task.title}" because it is already scheduled.`
+      )
+      continue
+    }
 
     if (existingEntry?.fixed) {
       rejectedWarnings.push(
@@ -166,6 +193,12 @@ function validateProposal({ rawData, proposalType, ctx, allowedDates, allowMulti
         warnings.push(`Scheduled after deadline (${dueStr}).`)
       }
     }
+    const estMinutes = Number(task.estimatedMinutes) || 45
+    if (endMinutes - startMinutes < Math.round(estMinutes * 0.5)) {
+      warnings.push(
+        `Slot (${endMinutes - startMinutes}m) is shorter than estimated effort (${estMinutes}m).`
+      )
+    }
 
     validatedActions.push({
       action:
@@ -230,7 +263,8 @@ function validateProposal({ rawData, proposalType, ctx, allowedDates, allowMulti
 
 export async function generateDailyPlan(userId, { date } = {}) {
   ensureGeminiAvailable()
-  const targetDate = date && isValidDateStr(date) ? date : getTodayDateStr()
+  const { todayStr, peakWindow } = await getUserPlanningMeta(userId)
+  const targetDate = date && isValidDateStr(date) ? date : todayStr
   const ctx = await getPlannerContext(userId, [targetDate])
 
   if (ctx.unscheduledTasks.length === 0) {
@@ -247,7 +281,12 @@ export async function generateDailyPlan(userId, { date } = {}) {
 
   const { data } = await generateGeminiJson({
     systemInstruction: getPlannerSystemInstruction(),
-    prompt: buildDailyPlanPrompt({ date: targetDate, contextData: ctx }),
+    prompt: buildDailyPlanPrompt({
+      date: targetDate,
+      todayStr,
+      peakWindow,
+      contextData: ctx,
+    }),
     temperature: 0.2,
   })
 
@@ -261,7 +300,8 @@ export async function generateDailyPlan(userId, { date } = {}) {
 
 export async function generateWeeklyPlan(userId, { date } = {}) {
   ensureGeminiAvailable()
-  const anchor = date && isValidDateStr(date) ? date : getTodayDateStr()
+  const { todayStr, peakWindow } = await getUserPlanningMeta(userId)
+  const anchor = date && isValidDateStr(date) ? date : todayStr
   const dates = getWeekDates(anchor)
   const ctx = await getPlannerContext(userId, dates)
 
@@ -279,8 +319,14 @@ export async function generateWeeklyPlan(userId, { date } = {}) {
 
   const { data } = await generateGeminiJson({
     systemInstruction: getPlannerSystemInstruction(),
-    prompt: buildWeeklyPlanPrompt({ dates, contextData: ctx }),
+    prompt: buildWeeklyPlanPrompt({
+      dates,
+      todayStr,
+      peakWindow,
+      contextData: ctx,
+    }),
     temperature: 0.25,
+    timeoutMs: 35000,
   })
 
   return validateProposal({
@@ -305,13 +351,20 @@ export async function suggestTaskSlot(userId, { taskId, date } = {}) {
     throw new AppError('Completed tasks do not need a scheduled slot.', 400)
   }
 
-  const anchor = date && isValidDateStr(date) ? date : getTodayDateStr()
+  const { todayStr, peakWindow } = await getUserPlanningMeta(userId)
+  const anchor = date && isValidDateStr(date) ? date : todayStr
   const dates = Array.from({ length: 5 }, (_, i) => addDays(anchor, i))
   const ctx = await getPlannerContext(userId, dates)
 
   const { data } = await generateGeminiJson({
     systemInstruction: getPlannerSystemInstruction(),
-    prompt: buildTaskSlotPrompt({ task, dates, contextData: ctx }),
+    prompt: buildTaskSlotPrompt({
+      task,
+      dates,
+      todayStr,
+      peakWindow,
+      contextData: ctx,
+    }),
     temperature: 0.25,
   })
 
@@ -329,7 +382,8 @@ export async function generateRescheduleProposal(
   { date, reason } = {}
 ) {
   ensureGeminiAvailable()
-  const anchor = date && isValidDateStr(date) ? date : getTodayDateStr()
+  const { todayStr, peakWindow } = await getUserPlanningMeta(userId)
+  const anchor = date && isValidDateStr(date) ? date : todayStr
   const dates = Array.from({ length: 5 }, (_, i) => addDays(anchor, i))
   const ctx = await getPlannerContext(userId, dates)
 
@@ -339,6 +393,8 @@ export async function generateRescheduleProposal(
       date: anchor,
       dates,
       reason: String(reason || '').trim().slice(0, 400),
+      todayStr,
+      peakWindow,
       contextData: ctx,
     }),
     temperature: 0.2,
@@ -357,7 +413,8 @@ export async function generateConflictResolutionProposal(
   { date, view = 'week' } = {}
 ) {
   ensureGeminiAvailable()
-  const anchor = date && isValidDateStr(date) ? date : getTodayDateStr()
+  const { todayStr, peakWindow } = await getUserPlanningMeta(userId)
+  const anchor = date && isValidDateStr(date) ? date : todayStr
   const dates = view === 'day' ? [anchor] : getWeekDates(anchor)
   const ctx = await getPlannerContext(userId, dates)
 
@@ -378,6 +435,8 @@ export async function generateConflictResolutionProposal(
     prompt: buildConflictResolutionPrompt({
       conflicts: ctx.conflicts,
       dates,
+      todayStr,
+      peakWindow,
       contextData: ctx,
     }),
     temperature: 0.2,
@@ -401,7 +460,8 @@ export async function runPlanningAssistant(userId, { message, date } = {}) {
     throw new AppError('Request cannot exceed 600 characters.', 400)
   }
 
-  const anchor = date && isValidDateStr(date) ? date : getTodayDateStr()
+  const { todayStr, peakWindow } = await getUserPlanningMeta(userId)
+  const anchor = date && isValidDateStr(date) ? date : todayStr
   const dates = Array.from({ length: 7 }, (_, i) => addDays(anchor, i))
   const ctx = await getPlannerContext(userId, dates)
 
@@ -411,6 +471,8 @@ export async function runPlanningAssistant(userId, { message, date } = {}) {
       message: cleanMessage,
       date: anchor,
       dates,
+      todayStr,
+      peakWindow,
       contextData: ctx,
     }),
     temperature: 0.25,

@@ -196,6 +196,7 @@ export async function getPlannerContext(userId, dates) {
     rawItems: allScheduledItems,
     items: safeItems,
     unscheduledTasks,
+    scheduledTaskIds,
     conflicts,
     freeSlotsByDate,
   }
@@ -408,10 +409,30 @@ export async function updateScheduledTask(userId, blockId, payload = {}) {
 
   await block.save()
 
-  const task = block.taskId
-    ? await Task.findOne({ _id: block.taskId, userId }).lean()
+  let task = block.taskId
+    ? await Task.findOne({ _id: block.taskId, userId })
     : null
-  const taskMap = task ? new Map([[String(task._id), task]]) : new Map()
+
+  // Keep linked Task status in sync when updated via Smart Planner
+  if (task && payload.status !== undefined) {
+    const nextTaskStatus =
+      block.status === 'Completed'
+        ? 'Completed'
+        : block.status === 'Active'
+          ? 'In Progress'
+          : block.status === 'Scheduled'
+            ? 'To Do'
+            : null
+    if (nextTaskStatus && task.status !== nextTaskStatus) {
+      task.status = nextTaskStatus
+      task.completedAt =
+        nextTaskStatus === 'Completed' ? new Date() : null
+      await task.save()
+    }
+  }
+
+  const taskLean = task ? (typeof task.toObject === 'function' ? task.toObject() : task) : null
+  const taskMap = taskLean ? new Map([[String(taskLean._id), taskLean]]) : new Map()
 
   const updatedSafe = toSafeScheduleItem(block, taskMap)
   const otherItems = safeDayItems.filter((item) => item.id !== updatedSafe.id)

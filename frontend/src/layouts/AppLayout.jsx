@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { QuickAddTaskModal } from '../components/layout/QuickAddTaskModal'
 import { Sidebar } from '../components/layout/Sidebar'
 import { ToastBanner } from '../components/layout/ToastBanner'
 import { Topbar } from '../components/layout/Topbar'
 
 export function AppLayout() {
+  const { pathname } = useLocation()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
@@ -22,7 +23,7 @@ export function AppLayout() {
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-[1360px]">
+          <div key={pathname} className="ff-page-enter mx-auto max-w-[1360px]">
             <Outlet />
           </div>
         </main>
